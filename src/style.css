@@ -289,20 +289,15 @@ button:disabled {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  max-width: 1120px;
-  margin: 8px clamp(16px, 4vw, 40px) 0;
+  /* 본문(main)과 같은 폭으로 가운데 정렬 */
+  width: min(1120px, calc(100% - 2 * clamp(16px, 4vw, 40px)));
+  margin: 8px auto 0;
   padding: 10px 10px 10px 18px;
   background: #fff;
   border: 1px solid var(--blue-line);
   border-radius: 26px;
   font-size: 14px;
   animation: rise 0.5s var(--ease) both;
-}
-
-.view-banner > div {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
 }
 
 /* ---------- 히어로 ---------- */
@@ -743,6 +738,8 @@ main {
 }
 
 .map-wrap {
+  position: relative;
+  aspect-ratio: 960 / 500;
   border-radius: 18px;
   overflow: hidden;
   background: linear-gradient(180deg, #d5e7ff, #eef5ff);
@@ -750,14 +747,18 @@ main {
 }
 
 .world {
+  /* 보이는 영역보다 사방으로 한 화면씩 크게 (OVER = 1) */
+  position: absolute;
+  left: -100%;
+  top: -100%;
   display: block;
-  width: 100%;
-  height: auto;
+  width: 300%;
+  height: 300%;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transform-origin: 0 0;
+  transform-origin: calc(100% / 3) calc(100% / 3);
   will-change: transform; /* 확대 중엔 그려진 이미지를 GPU로 움직임 */
   animation: map-in 0.9s var(--ease) both;
 }

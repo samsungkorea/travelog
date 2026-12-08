@@ -624,15 +624,6 @@ $('#btnBack').addEventListener('click', () => {
   exitViewMode();
   applyMode();
 });
-$('#btnAdopt').addEventListener('click', () => {
-  if (!confirm('이 지도의 기록으로 내 기록을 덮어쓸까요?')) return;
-  const shared = getState();
-  history.replaceState(null, '', location.pathname);
-  exitViewMode();
-  replaceState(shared);
-  applyMode();
-  toast('내 기록으로 가져왔어요');
-});
 
 /* ---------- 렌더 루프 ---------- */
 let focusId = null;

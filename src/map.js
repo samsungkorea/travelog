@@ -64,14 +64,83 @@ export function makeProjection(width = WIDTH, height = HEIGHT) {
  * @param {HTMLElement} container
  * @param {{ onClick:(id:string)=>void, onHover:(id:string|null, ev:MouseEvent)=>void }} handlers
  */
+/**
+ * 화면에서 구분되지 않을 만큼 가까운 점은 건너뛰는 스트림.
+ * 전체 지도를 볼 때 국경선 점 15만 개를 다 그릴 필요가 없음.
+ */
+function decimate(tol) {
+  const t2 = tol * tol;
+  return (out) => {
+    let lx, ly, px, py, n, pending;
+    return {
+      point(x, y) {
+        if (n === 0 || (x - lx) * (x - lx) + (y - ly) * (y - ly) >= t2) {
+          out.point(x, y);
+          lx = x;
+          ly = y;
+          pending = false;
+        } else pending = true;
+        px = x;
+        py = y;
+        n++;
+      },
+      lineStart() {
+        n = 0;
+        pending = false;
+        out.lineStart();
+      },
+      lineEnd() {
+        if (pending) out.point(px, py); // 선의 끝점은 항상 유지
+        out.lineEnd();
+      },
+      polygonStart: () => out.polygonStart(),
+      polygonEnd: () => out.polygonEnd(),
+      sphere: () => out.sphere(),
+    };
+  };
+}
+
+// 확대 배율에 따른 단순화 정도 (viewBox 단위). 많이 확대하면 원본 그대로
+const LOD = [
+  { minK: 1, tol: 0.45 },
+  { minK: 2.2, tol: 0.18 },
+  { minK: 5, tol: 0.07 },
+  { minK: 10, tol: 0 },
+];
+const lodFor = (k) => LOD.reduce((a, l) => (k >= l.minK ? l : a), LOD[0]);
+
+const OVER = 1; // 화면 바깥으로 한 화면씩 더 그려 두기 (옆으로 옮길 때 빈 곳이 안 보이게)
+
 export function createMap(container, { onClick, onHover }) {
   const projection = makeProjection();
   const path = geoPath(projection);
   const features = getFeatures();
+  const lodPaths = new Map(); // tol → { arr: 나라별 path 문자열, i: 만든 개수 }
+  /** deadline까지만 만들고, 다 만들었으면 배열을 돌려줌 */
+  function pathsFor(tol, deadline = Infinity) {
+    let e = lodPaths.get(tol);
+    if (!e) {
+      e = { arr: [], i: 0, gen: tol ? geoPath({ stream: (s) => projection.stream(decimate(tol)(s)) }) : path };
+      lodPaths.set(tol, e);
+    }
+    while (e.i < features.length && performance.now() < deadline) e.arr[e.i] = e.gen(features[e.i++]);
+    return e.i === features.length ? e.arr : null;
+  }
+  // 확대용 세밀한 선은 브라우저가 쉴 때 조금씩 미리 만들어 둠 (확대 순간 멈춤 방지)
+  const idleCb = window.requestIdleCallback || ((cb) => setTimeout(() => cb({ timeRemaining: () => 8 }), 60));
+  function warm(dl) {
+    for (const l of LOD) {
+      if (!pathsFor(l.tol, performance.now() + Math.max(4, Math.min(12, dl.timeRemaining())))) {
+        idleCb(warm);
+        return;
+      }
+    }
+  }
+  setTimeout(() => idleCb(warm), 600);
 
   const svg = select(container)
     .append('svg')
-    .attr('viewBox', `0 0 ${WIDTH} ${HEIGHT}`)
+    .attr('viewBox', `${-WIDTH * OVER} ${-HEIGHT * OVER} ${WIDTH * (1 + 2 * OVER)} ${HEIGHT * (1 + 2 * OVER)}`)
     .attr('class', 'world')
     .attr('role', 'img')
     .attr('aria-label', '세계 지도: 나라를 눌러 기록하세요');
@@ -86,8 +155,16 @@ export function createMap(container, { onClick, onHover }) {
     .data(features)
     .join('path')
     .attr('class', 'country')
-    .attr('d', path)
     .attr('data-id', (d) => d.cid);
+  let lod = null;
+  function applyLod(k) {
+    const next = lodFor(k);
+    if (next === lod) return;
+    lod = next;
+    const ds = pathsFor(lod.tol);
+    countries.attr('d', (d, i) => ds[i]);
+  }
+  applyLod(1);
   const fx = g.append('g').attr('class', 'fx');
 
   // 화면상 너무 작은 나라는 클릭하기 쉽도록 점을 함께 표시
@@ -141,6 +218,7 @@ export function createMap(container, { onClick, onHover }) {
     const f = scaleF();
     g.attr('transform', `translate(${committed.x / f},${committed.y / f}) scale(${committed.k})`);
     g.style('--k', committed.k);
+    applyLod(committed.k);
     dots.attr('r', 2.6 / Math.sqrt(committed.k));
     svgNode.style.transform = '';
   }
@@ -150,8 +228,11 @@ export function createMap(container, { onClick, onHover }) {
     const tx = current.x - r * committed.x;
     const ty = current.y - r * committed.y;
     const w = host.clientWidth;
-    // 너무 많이 바뀌면 흐릿함·빈 가장자리가 보이므로 바로 확정
-    if (r > 1.8 || r < 0.6 || Math.abs(tx) > w * 0.35 || Math.abs(ty) > w * 0.25) {
+    const h = host.clientHeight;
+    // 미리 그려 둔 영역(보이는 칸 + 사방 OVER칸)이 움직인 뒤에도 화면을 다 덮는지 확인
+    const coverX = r * w * OVER;
+    const coverY = r * h * OVER;
+    if (r > 2.2 || tx > coverX || -tx > coverX + (r - 1) * w || ty > coverY || -ty > coverY + (r - 1) * h) {
       commit();
       return;
     }
