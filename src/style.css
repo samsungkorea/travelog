@@ -757,13 +757,15 @@ main {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  transform-origin: 0 0;
+  will-change: transform; /* 확대 중엔 그려진 이미지를 GPU로 움직임 */
   animation: map-in 0.9s var(--ease) both;
 }
 
 @keyframes map-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    scale: 0.97;
   }
 }
 
@@ -779,17 +781,15 @@ main {
   fill: none;
   stroke: #fff;
   stroke-opacity: 0.55;
-  stroke-width: 0.6px;
-  vector-effect: non-scaling-stroke;
+  stroke-width: calc(0.6px / var(--k, 1));
   pointer-events: none;
 }
 
 .country {
   fill: var(--land);
   stroke: var(--land-line);
-  stroke-width: 0.6px;
+  stroke-width: calc(0.6px / var(--k, 1));
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
   cursor: pointer;
   transition: fill 0.25s;
 }
@@ -801,8 +801,7 @@ main {
 .dot {
   fill: #fff;
   stroke: #8fb4ea;
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
+  stroke-width: calc(1px / var(--k, 1));
   cursor: pointer;
   transition: fill 0.25s;
 }
@@ -847,7 +846,7 @@ main {
 .country.focus,
 .dot.focus {
   stroke: var(--ink);
-  stroke-width: 2px;
+  stroke-width: calc(2px / var(--k, 1));
 }
 
 .fx {

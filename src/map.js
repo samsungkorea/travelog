@@ -116,41 +116,107 @@ export function createMap(container, { onClick, onHover }) {
   const MIN_K = 1;
   const MAX_K = 16;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const host = container; // 확대·이동은 지도 바깥 div 기준(px)으로 계산
+  const svgNode = svg.node();
   let k = 1;
   let targetK = 1; // 휠 확대 목표 배율
-  let anchor = [WIDTH / 2, HEIGHT / 2];
+  let anchor = [0, 0];
   let raf = 0;
   let lastT = 0;
 
+  /*
+   * 성능: 확대·이동 중에는 이미 그려진 지도 이미지를 GPU로 늘리고 옮기기만 하고(미리보기),
+   * 움직임이 멈추거나 많이 바뀌었을 때만 실제 지도를 다시 그린다(확정).
+   * 매 프레임 수천 개의 국경선을 다시 그리지 않아 노트북에서도 부드럽다.
+   */
+  let committed = zoomIdentity; // g에 실제로 적용된 변환 (px 단위)
+  let current = zoomIdentity;
+  let idle = 0;
+  const scaleF = () => host.clientWidth / WIDTH || 1; // viewBox → px
+
+  function commit() {
+    clearTimeout(idle);
+    idle = 0;
+    committed = current;
+    const f = scaleF();
+    g.attr('transform', `translate(${committed.x / f},${committed.y / f}) scale(${committed.k})`);
+    g.style('--k', committed.k);
+    dots.attr('r', 2.6 / Math.sqrt(committed.k));
+    svgNode.style.transform = '';
+  }
+
+  function preview() {
+    const r = current.k / committed.k;
+    const tx = current.x - r * committed.x;
+    const ty = current.y - r * committed.y;
+    const w = host.clientWidth;
+    // 너무 많이 바뀌면 흐릿함·빈 가장자리가 보이므로 바로 확정
+    if (r > 1.8 || r < 0.6 || Math.abs(tx) > w * 0.35 || Math.abs(ty) > w * 0.25) {
+      commit();
+      return;
+    }
+    svgNode.style.transform = `translate(${tx}px, ${ty}px) scale(${r})`;
+    clearTimeout(idle);
+    idle = setTimeout(commit, 140);
+  }
+
+  // d3 기본 제한을 현재 크기 기준으로 (지도 밖으로 끌려 나가지 않게)
+  function constrain(t, extent) {
+    const [[x0, y0], [x1, y1]] = extent;
+    const dx0 = t.invertX(x0) - x0;
+    const dx1 = t.invertX(x1) - x1;
+    const dy0 = t.invertY(y0) - y0;
+    const dy1 = t.invertY(y1) - y1;
+    return t.translate(
+      dx1 > dx0 ? (dx0 + dx1) / 2 : Math.min(0, dx0) || Math.max(0, dx1),
+      dy1 > dy0 ? (dy0 + dy1) / 2 : Math.min(0, dy0) || Math.max(0, dy1),
+    );
+  }
+
   const zoomer = zoom()
     .scaleExtent([MIN_K, MAX_K])
-    .translateExtent([
+    .extent(() => [
       [0, 0],
-      [WIDTH, HEIGHT],
+      [host.clientWidth, host.clientHeight],
     ])
+    .constrain(constrain)
     .clickDistance(5)
     // 휠은 아래에서 직접 부드럽게 처리 (드래그·핀치는 d3 기본 동작)
     .filter((ev) => ev.type !== 'wheel' && !ev.ctrlKey && !ev.button)
     .on('zoom', (ev) => {
-      k = ev.transform.k;
+      current = ev.transform;
+      k = current.k;
       if (!raf) targetK = k; // 버튼·핀치·이동으로 바뀌면 목표도 맞춰 둠
-      g.attr('transform', ev.transform);
-      dots.attr('r', 2.6 / Math.sqrt(k));
+      preview();
     });
-  svg.call(zoomer).on('dblclick.zoom', null);
+  const hostSel = select(host);
+  hostSel.call(zoomer).on('dblclick.zoom', null);
+
+  // 창 크기가 바뀌면 같은 위치가 보이도록 변환을 비율대로 옮김
+  let lastW = host.clientWidth;
+  new ResizeObserver(() => {
+    const w = host.clientWidth;
+    if (!w || w === lastW) return;
+    const s = w / lastW;
+    lastW = w;
+    const t = zoomTransform(host);
+    host.__zoom = zoomIdentity.translate(t.x * s, t.y * s).scale(t.k);
+    current = host.__zoom;
+    commit();
+  }).observe(host);
 
   // 휠/트랙패드 확대: 목표 배율을 정해 두고 매 프레임 따라가며 보간
-  svg.on(
+  hostSel.on(
     'wheel.smooth',
     (ev) => {
       ev.preventDefault();
       const unit = ev.deltaMode === 1 ? 0.05 : ev.deltaMode ? 1 : 0.002;
       const delta = -ev.deltaY * unit * (ev.ctrlKey ? 6 : 1);
       targetK = Math.max(MIN_K, Math.min(MAX_K, targetK * Math.pow(2, delta)));
-      anchor = pointer(ev, svg.node());
-      svg.interrupt();
+      anchor = pointer(ev, host);
+      hostSel.interrupt();
       if (reduceMotion) {
-        svg.call(zoomer.scaleTo, targetK, anchor);
+        hostSel.call(zoomer.scaleTo, targetK, anchor);
         return;
       }
       if (!raf) {
@@ -164,13 +230,13 @@ export function createMap(container, { onClick, onHover }) {
   function step(now) {
     const dt = Math.min(64, now - lastT);
     lastT = now;
-    const cur = zoomTransform(svg.node()).k;
+    const cur = zoomTransform(host).k;
     // 프레임 속도와 무관하게 같은 느낌이 나도록 시간 기반 감쇠
     const alpha = 1 - Math.pow(1 - 0.2, dt / 16.7);
     // 배율은 로그 공간에서 보간해야 확대·축소 속도가 균일함
     const next = Math.exp(Math.log(cur) + (Math.log(targetK) - Math.log(cur)) * alpha);
     const done = Math.abs(Math.log(targetK) - Math.log(next)) < 0.002;
-    svg.call(zoomer.scaleTo, done ? targetK : next, anchor);
+    hostSel.call(zoomer.scaleTo, done ? targetK : next, anchor);
     raf = done ? 0 : requestAnimationFrame(step);
   }
 
@@ -238,12 +304,12 @@ export function createMap(container, { onClick, onHover }) {
 
   function zoomBy(factor) {
     stopWheel();
-    svg.transition().duration(reduceMotion ? 0 : 520).call(zoomer.scaleBy, factor);
+    hostSel.transition().duration(reduceMotion ? 0 : 520).call(zoomer.scaleBy, factor);
   }
 
   function reset() {
     stopWheel();
-    svg.transition().duration(reduceMotion ? 0 : 800).call(zoomer.transform, zoomIdentity);
+    hostSel.transition().duration(reduceMotion ? 0 : 800).call(zoomer.transform, zoomIdentity);
   }
 
   function zoomTo(id) {
@@ -263,13 +329,14 @@ export function createMap(container, { onClick, onHover }) {
     }
     const [[x0, y0], [x1, y1]] = box;
     const scale = Math.max(1, Math.min(10, 0.75 / Math.max((x1 - x0) / WIDTH, (y1 - y0) / HEIGHT)));
+    const f = scaleF();
     const t = zoomIdentity
-      .translate(WIDTH / 2, HEIGHT / 2)
+      .translate((WIDTH / 2) * f, (HEIGHT / 2) * f)
       .scale(scale)
-      .translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+      .translate((-(x0 + x1) / 2) * f, (-(y0 + y1) / 2) * f);
     stopWheel();
     // d3 기본 보간(interpolateZoom)으로 멀리 갈수록 살짝 빠졌다가 들어가는 비행 효과
-    svg.transition().duration(reduceMotion ? 0 : 1000).call(zoomer.transform, t);
+    hostSel.transition().duration(reduceMotion ? 0 : 1000).call(zoomer.transform, t);
     return true;
   }
 
