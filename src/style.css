@@ -1569,39 +1569,23 @@ main {
 .sync-state {
   appearance: none;
   border: 0;
-  background: var(--paper);
-  border-radius: 12px;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  background: none;
+  padding: 0;
+  margin-top: 2px;
   font-size: 12px;
-  font-weight: 600;
   color: var(--mute);
   text-align: left;
-  transition: color 0.25s, background 0.25s;
+  transition: color 0.25s;
 }
 
 .sync-state:disabled {
   cursor: default;
 }
 
-.sync-state i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  transition: background 0.25s;
-}
-
-.sync-state.synced {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-
 .sync-state.error {
   color: var(--pink);
-  background: #ffe8ef;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .google svg {

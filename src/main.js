@@ -733,9 +733,9 @@ function renderAccount(status, user, detail) {
     const label = SYNC_LABEL[status] || '';
     acc.innerHTML = `<div class="account-info">
         <span class="av av-${kind} in">${mascot(kind, 34)}</span>
-        <span class="account-text"><b>${esc(displayName(user))}</b><small>${esc(user.email || '')}</small></span>
-      </div>
-      <button type="button" class="sync-state ${status}" ${status === 'error' ? 'data-act="retry"' : 'disabled'} title="${esc(detail || '')}"><i></i>${label}</button>`;
+        <span class="account-text"><b>${esc(displayName(user))}</b><small>${esc(user.email || '')}</small>
+          <button type="button" class="sync-state ${status}" ${status === 'error' ? 'data-act="retry"' : 'disabled'} title="${esc(detail || '')}">${label}</button></span>
+      </div>`;
   } else if (cloudEnabled) {
     acc.innerHTML = `<button type="button" class="btn ghost wide google" data-act="login">${GOOGLE_ICON}Google로 로그인</button>`;
   } else acc.innerHTML = '';
