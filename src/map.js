@@ -1,0 +1,175 @@
+import { geoNaturalEarth1, geoPath, geoCentroid } from 'd3-geo';
+import { zoom, zoomIdentity } from 'd3-zoom';
+import { select } from 'd3-selection';
+import 'd3-transition';
+import { feature } from 'topojson-client';
+import { BY_NUM, BY_ID } from './store.js';
+
+// world-atlas에서 ISO 코드가 비어 있는 지역 매핑
+const NAME_FIX = {
+  Somaliland: 'SO',
+  'N. Cyprus': 'CY',
+  Kosovo: 'XK',
+  'Indian Ocean Ter.': 'AU',
+  'Siachen Glacier': 'IN',
+};
+
+// 지도 데이터에 형태가 없는 작은 나라·지역은 점으로 표시
+const EXTRA_POINTS = {
+  TV: [179.19, -8.52],
+  GI: [-5.35, 36.14],
+  RE: [55.53, -21.12],
+  GP: [-61.55, 16.25],
+  MQ: [-61.02, 14.64],
+  YT: [45.17, -12.83],
+  CX: [105.69, -10.45],
+  CC: [96.87, -12.16],
+  TK: [-171.86, -9.2],
+  BQ: [-68.26, 12.18],
+};
+
+export const WIDTH = 960;
+export const HEIGHT = 500;
+
+let featuresCache;
+let world;
+
+/** 지도 데이터(TopoJSON)를 내려받아 준비 */
+export async function loadWorld() {
+  if (world) return;
+  const res = await fetch(new URL('world-50m.json', document.baseURI));
+  if (!res.ok) throw new Error('지도 데이터를 불러오지 못했어요');
+  world = await res.json();
+}
+
+export function getFeatures() {
+  if (featuresCache) return featuresCache;
+  const fc = feature(world, world.objects.countries);
+  featuresCache = fc.features
+    .map((f) => {
+      const cid = f.id ? BY_NUM[f.id]?.id : NAME_FIX[f.properties.name];
+      return cid ? { ...f, cid } : null;
+    })
+    .filter((f) => f && f.cid !== 'AQ');
+  return featuresCache;
+}
+
+export function makeProjection(width = WIDTH, height = HEIGHT) {
+  return geoNaturalEarth1().fitExtent(
+    [
+      [4, 4],
+      [width - 4, height - 4],
+    ],
+    { type: 'Sphere' },
+  );
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {{ onClick:(id:string)=>void, onHover:(id:string|null, ev:MouseEvent)=>void }} handlers
+ */
+export function createMap(container, { onClick, onHover }) {
+  const projection = makeProjection();
+  const path = geoPath(projection);
+  const features = getFeatures();
+
+  const svg = select(container)
+    .append('svg')
+    .attr('viewBox', `0 0 ${WIDTH} ${HEIGHT}`)
+    .attr('class', 'world')
+    .attr('role', 'img')
+    .attr('aria-label', '세계 지도: 나라를 눌러 기록하세요');
+
+  const g = svg.append('g');
+  g.append('path').attr('class', 'sphere').attr('d', path({ type: 'Sphere' }));
+
+  const countries = g
+    .append('g')
+    .selectAll('path')
+    .data(features)
+    .join('path')
+    .attr('class', 'country')
+    .attr('d', path)
+    .attr('data-id', (d) => d.cid);
+
+  // 화면상 너무 작은 나라는 클릭하기 쉽도록 점을 함께 표시
+  const tiny = features
+    .filter((f) => path.area(f) < 6 && BY_ID[f.cid])
+    .map((f) => ({ cid: f.cid, xy: projection(geoCentroid(f)) }));
+  for (const [cid, lonlat] of Object.entries(EXTRA_POINTS)) tiny.push({ cid, xy: projection(lonlat) });
+
+  const dots = g
+    .append('g')
+    .selectAll('circle')
+    .data(tiny)
+    .join('circle')
+    .attr('class', 'dot')
+    .attr('data-id', (d) => d.cid)
+    .attr('cx', (d) => d.xy[0])
+    .attr('cy', (d) => d.xy[1])
+    .attr('r', 2.6);
+
+  const all = g.selectAll('.country, .dot');
+  all
+    .on('click', (ev, d) => onClick(d.cid))
+    .on('mousemove', (ev, d) => onHover(d.cid, ev))
+    .on('mouseleave', () => onHover(null));
+
+  let k = 1;
+  const zoomer = zoom()
+    .scaleExtent([1, 16])
+    .translateExtent([
+      [0, 0],
+      [WIDTH, HEIGHT],
+    ])
+    .clickDistance(5)
+    .on('zoom', (ev) => {
+      k = ev.transform.k;
+      g.attr('transform', ev.transform);
+      dots.attr('r', 2.6 / Math.sqrt(k));
+    });
+  svg.call(zoomer).on('dblclick.zoom', null);
+
+  function update(statusOf, focusId) {
+    all.attr('class', function (d) {
+      const base = this.tagName === 'circle' ? 'dot' : 'country';
+      const s = statusOf(d.cid);
+      return `${base}${s ? ' s-' + s : ''}${d.cid === focusId ? ' focus' : ''}`;
+    });
+  }
+
+  function zoomBy(factor) {
+    svg.transition().duration(300).call(zoomer.scaleBy, factor);
+  }
+
+  function reset() {
+    svg.transition().duration(450).call(zoomer.transform, zoomIdentity);
+  }
+
+  function zoomTo(id) {
+    const fs = features.filter((f) => f.cid === id);
+    let box;
+    if (fs.length) {
+      // 가장 큰 덩어리(본토) 기준으로 이동
+      const main = fs.reduce((a, b) => (path.area(a) > path.area(b) ? a : b));
+      box = path.bounds(main);
+    } else {
+      const t = tiny.find((d) => d.cid === id);
+      if (!t) return false;
+      box = [
+        [t.xy[0] - 20, t.xy[1] - 20],
+        [t.xy[0] + 20, t.xy[1] + 20],
+      ];
+    }
+    const [[x0, y0], [x1, y1]] = box;
+    const scale = Math.max(1, Math.min(10, 0.75 / Math.max((x1 - x0) / WIDTH, (y1 - y0) / HEIGHT)));
+    const t = zoomIdentity
+      .translate(WIDTH / 2, HEIGHT / 2)
+      .scale(scale)
+      .translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+    svg.transition().duration(650).call(zoomer.transform, t);
+    return true;
+  }
+
+  return { update, zoomBy, reset, zoomTo, hasShape: (id) => features.some((f) => f.cid === id) || id in EXTRA_POINTS };
+}

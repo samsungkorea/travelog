@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f3ee" />
+    <meta name="description" content="다녀온 나라를 지도에 칠하고 기록하는 나만의 여행 지도" />
+    <title>travelog · 나의 여행 지도</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="travelog 홈">
+        <span class="brand-mark">✈</span>travelog
+      </a>
+      <div class="top-actions">
+        <button class="btn ghost" id="btnImage" title="공유용 이미지 저장">이미지 저장</button>
+        <button class="btn primary" id="btnShare">공유 링크</button>
+        <div class="menu">
+          <button class="btn icon ghost" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-label="더보기">⋯</button>
+          <div class="menu-pop" id="menuPop" hidden>
+            <button data-act="export">기록 내보내기 (JSON)</button>
+            <button data-act="import">기록 불러오기</button>
+            <button data-act="reset" class="danger">모든 기록 지우기</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="view-banner" id="viewBanner" hidden>
+      <span id="viewText"></span>
+      <div>
+        <button class="btn small ghost" id="btnAdopt">내 기록으로 가져오기</button>
+        <button class="btn small primary" id="btnBack">내 지도로 돌아가기</button>
+      </div>
+    </div>
+
+    <main>
+      <section class="hero">
+        <h1 class="title">
+          <input id="nameInput" class="name-input" maxlength="20" placeholder="이름" aria-label="이름" /><span class="title-rest">의 여행 지도</span>
+        </h1>
+        <div class="stats" id="stats"></div>
+      </section>
+
+      <section class="map-card">
+        <div class="map-toolbar">
+          <div class="brush" role="radiogroup" aria-label="칠할 상태 선택" id="brush"></div>
+          <div class="zoom-ctrl">
+            <button class="btn icon ghost" data-zoom="in" aria-label="확대">＋</button>
+            <button class="btn icon ghost" data-zoom="out" aria-label="축소">－</button>
+            <button class="btn icon ghost" data-zoom="reset" aria-label="전체 보기">⤢</button>
+          </div>
+        </div>
+        <div class="map-wrap" id="map"><div class="map-loading">지도를 불러오는 중…</div></div>
+        <p class="hint" id="hint">지도에서 나라를 누르면 위에서 고른 상태로 칠해져요. 같은 상태로 한 번 더 누르면 지워집니다.</p>
+      </section>
+
+      <section class="lower">
+        <div class="panel continents">
+          <h2>대륙별 진행률</h2>
+          <ul id="continentList"></ul>
+          <p class="footnote">UN 회원국 193개국 + 바티칸·팔레스타인 = 195개국 기준</p>
+        </div>
+
+        <div class="panel countries">
+          <div class="list-head">
+            <h2>나라 목록</h2>
+            <input type="search" id="search" placeholder="나라 이름 검색 (한/영)" autocomplete="off" />
+          </div>
+          <div class="filters">
+            <div class="chips" id="statusFilter"></div>
+            <select id="continentFilter" aria-label="대륙 필터"></select>
+          </div>
+          <ul class="country-list" id="countryList"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">기록은 이 브라우저에만 저장돼요 · 공유 링크에는 연도·메모가 포함되지 않아요</footer>
+
+    <dialog id="detail" class="detail">
+      <form method="dialog" class="detail-inner">
+        <button class="close" value="close" aria-label="닫기">✕</button>
+        <div class="detail-head">
+          <img class="flag detail-flag" id="dFlag" alt="" />
+          <div>
+            <h3 id="dName"></h3>
+            <p id="dSub"></p>
+          </div>
+        </div>
+        <div class="detail-status" id="dStatus"></div>
+        <div class="detail-fields" id="dFields">
+          <label>처음 간 해
+            <select id="dYear"></select>
+          </label>
+          <label>메모
+            <textarea id="dMemo" rows="3" maxlength="500" placeholder="기억하고 싶은 순간, 맛있었던 음식…"></textarea>
+          </label>
+        </div>
+        <button type="button" class="btn ghost wide" id="dLocate">지도에서 보기</button>
+      </form>
+    </dialog>
+
+    <input type="file" id="fileInput" accept="application/json,.json" hidden />
+    <div class="tooltip" id="tooltip" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
