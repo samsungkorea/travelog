@@ -43,25 +43,21 @@ export async function renderCard() {
   ctx.scale(dpr, dpr);
   const font = getComputedStyle(document.body).fontFamily;
 
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#c9dfff');
-  bg.addColorStop(0.55, '#eaf3ff');
-  bg.addColorStop(1, '#ffffff');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = '#e6f0ff';
   ctx.fillRect(0, 0, W, H);
 
   // 지도
-  const mapW = 1120;
-  const mapH = 583;
-  const ox = 40;
-  const oy = 170;
+  const mapW = 840;
+  const mapH = 432;
+  const ox = 180;
+  const oy = 164;
   const projection = makeProjection(mapW, mapH);
   const path = geoPath(projection, ctx);
   ctx.save();
   ctx.translate(ox, oy - 40);
   ctx.beginPath();
   path({ type: 'Sphere' });
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillStyle = '#d9e8ff';
   ctx.fill();
   for (const f of getFeatures()) {
     const s = statusOf(f.cid);
@@ -74,13 +70,6 @@ export async function renderCard() {
     ctx.stroke();
   }
   ctx.restore();
-
-  // 아래쪽 페이드
-  const grad = ctx.createLinearGradient(0, H - 120, 0, H);
-  grad.addColorStop(0, 'rgba(255,255,255,0)');
-  grad.addColorStop(1, 'rgba(255,255,255,1)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, H - 120, W, 120);
 
   const st = stats();
   const name = getState().name;
