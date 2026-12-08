@@ -21,6 +21,55 @@ function setStatus(s, detail) {
   ui.onStatus?.(s, user, detail);
 }
 export const getUser = () => user;
+
+/* ---------- 프로필 (구글 계정과 별개인 닉네임·캐릭터) ---------- */
+// 문서: profiles/{uid} = { nick, avatar }. 이 기기에도 캐시해 두어 바로 보이게
+export const AVATARS = ['pin', 'home', 'balloon', 'eraser']; // + 'photo' (직접 올린 사진)
+let profile = null;
+export const getProfile = () => profile;
+const profileKey = (uid) => `travelog:profile:${uid}`;
+
+function cleanProfile(p) {
+  if (!p || typeof p.nick !== 'string' || !p.nick.trim()) return null;
+  const photo = typeof p.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(p.photo) && p.photo.length < 200000 ? p.photo : '';
+  const avatar = p.avatar === 'photo' ? (photo ? 'photo' : 'pin') : AVATARS.includes(p.avatar) ? p.avatar : 'pin';
+  const out = { nick: p.nick.trim().slice(0, 20), avatar };
+  if (photo) out.photo = photo;
+  return out;
+}
+
+async function loadProfile(u) {
+  try {
+    profile = cleanProfile(JSON.parse(localStorage.getItem(profileKey(u.uid)) || 'null'));
+  } catch {
+    profile = null;
+  }
+  ui.onProfile?.(profile, false);
+  try {
+    const snap = await fb.getDoc(fb.doc(db, 'profiles', u.uid));
+    if (user?.uid !== u.uid) return;
+    const remote = snap.exists() ? cleanProfile(snap.data()) : null;
+    if (remote) {
+      profile = remote;
+      localStorage.setItem(profileKey(u.uid), JSON.stringify(remote));
+      ui.onProfile?.(profile, false);
+    } else if (!profile) ui.onProfile?.(null, true); // 처음 로그인: 프로필 만들기
+  } catch (e) {
+    console.warn('[travelog] 프로필 불러오기 실패', e.code);
+    if (!profile) ui.onProfile?.(null, true);
+  }
+}
+
+/** 프로필 저장. 서버 저장이 막혀도 이 기기에는 저장됨 */
+export async function saveProfile(p) {
+  if (!user) return;
+  const clean = cleanProfile(p);
+  if (!clean) return;
+  profile = clean;
+  localStorage.setItem(profileKey(user.uid), JSON.stringify(clean));
+  ui.onProfile?.(profile, false);
+  await fb.setDoc(fb.doc(db, 'profiles', user.uid), clean);
+}
 export const getStatus = () => status;
 
 /**
@@ -52,10 +101,12 @@ export async function initCloud(handlers) {
   fb.onAuthStateChanged(auth, (u) => {
     stopSync();
     user = u;
+    profile = null;
     if (!u) {
       setStatus('signed-out');
       return;
     }
+    loadProfile(u);
     startSync();
   });
 

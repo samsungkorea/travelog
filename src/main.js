@@ -19,7 +19,7 @@ import {
 } from './store.js';
 import { createMap, loadWorld } from './map.js';
 import { decodeShare, shareUrl, renderCard } from './share.js';
-import { cloudEnabled, initCloud, signIn, signOutUser, retryNow } from './cloud.js';
+import { cloudEnabled, initCloud, signIn, signOutUser, retryNow, getProfile, saveProfile, AVATARS } from './cloud.js';
 import { mergeStates } from './store.js';
 import { mascot, sparkle, trackEyes, KIND_OF } from './mascots.js';
 
@@ -501,7 +501,7 @@ function fitName() {
   const text = nameInput.value || nameInput.placeholder;
   if (measure.textContent !== text) measure.textContent = text;
   // 입력칸 좌우 여백(2px씩) + 커서 자리
-  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 8}px`;
+  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 5}px`;
   nameInput.scrollLeft = 0;
 }
 // 새 글자의 웹폰트 조각이 늦게 도착해 글자 폭이 바뀌어도 다시 맞추기
@@ -576,6 +576,7 @@ menuPop.addEventListener('click', (e) => {
   if (act === 'share') shareLink();
   if (act === 'image') saveImage();
   if (act === 'login') signIn();
+  if (act === 'profile') openProfile();
   if (act === 'export') {
     const blob = new Blob([JSON.stringify({ app: 'travelog', version: 1, ...getState() }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -702,25 +703,35 @@ const SYNC_LABEL = { syncing: '저장 중', synced: '동기화됨', error: '동�
 // 계정마다 고정된 캐릭터 (구글 프로필 사진 대신)
 function avatarKind(user) {
   if (!user) return 'pin';
+  if (getProfile()) return getProfile().avatar;
   const kinds = ['pin', 'home', 'balloon'];
   let h = 0;
   for (const ch of user.uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return kinds[h % kinds.length];
 }
+/** 아바타 안쪽 (사진 또는 캐릭터) */
+function avatarInner(kind, size, photo, cls = '') {
+  return kind === 'photo' && photo ? `<img src="${photo}" alt="" />` : mascot(kind === 'photo' ? 'pin' : kind, size, cls);
+}
+
 function displayName(user) {
-  return user.displayName || (user.email ? user.email.split('@')[0] : '여행자');
+  return getProfile()?.nick || user.displayName || (user.email ? user.email.split('@')[0] : '여행자');
 }
 
 const GOOGLE_ICON = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
 
 let lastAvatar = '';
+let accountArgs = ['signed-out', null];
 function renderAccount(status, user, detail) {
+  accountArgs = [status, user];
   const loggedIn = Boolean(user);
   const kind = avatarKind(user);
   const av = $('#accAvatar');
-  if (lastAvatar !== kind + loggedIn) {
-    lastAvatar = kind + loggedIn;
-    av.innerHTML = mascot(kind, 30, 'track');
+  const photo = getProfile()?.photo;
+  const sig = kind + loggedIn + (kind === 'photo' ? photo : '');
+  if (lastAvatar !== sig) {
+    lastAvatar = sig;
+    av.innerHTML = avatarInner(kind, 30, photo, 'track');
     av.className = `av av-${kind}${loggedIn ? ' in' : ''}`;
     if (!reduceMotion) av.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
   }
@@ -732,9 +743,10 @@ function renderAccount(status, user, detail) {
   if (loggedIn) {
     const label = SYNC_LABEL[status] || '';
     acc.innerHTML = `<div class="account-info">
-        <span class="av av-${kind} in">${mascot(kind, 34)}</span>
-        <span class="account-text"><b>${esc(displayName(user))}</b><small>${esc(user.email || '')}</small>
+        <span class="av av-${kind} in">${avatarInner(kind, 34, photo)}</span>
+        <span class="account-text"><b>${esc(displayName(user))}</b>
           <button type="button" class="sync-state ${status}" ${status === 'error' ? 'data-act="retry"' : 'disabled'} title="${esc(detail || '')}">${label}</button></span>
+        <button type="button" class="edit-btn" data-act="profile">편집</button>
       </div>`;
   } else if (cloudEnabled) {
     acc.innerHTML = `<button type="button" class="btn ghost wide google" data-act="login">${GOOGLE_ICON}Google로 로그인</button>`;
@@ -742,6 +754,108 @@ function renderAccount(status, user, detail) {
   acc.hidden = !acc.innerHTML;
   $('#logoutGroup').hidden = !loggedIn;
   if (status === 'error' && detail) toast(detail);
+}
+
+/* ---------- 프로필 (닉네임·캐릭터) ---------- */
+const profileDlg = $('#profile');
+wireDialog(profileDlg);
+let pickAvatar = 'pin';
+let pickPhoto = '';
+const CAMERA = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.6A1.5 1.5 0 0 1 10.1 4h3.8a1.5 1.5 0 0 1 1.2.6L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg>`;
+$('#avatarPick').innerHTML =
+  AVATARS.map(
+    (k) => `<button type="button" role="radio" class="av av-${k}" data-av="${k}" aria-label="캐릭터">${mascot(k, 44, 'track')}</button>`,
+  ).join('') + `<button type="button" role="radio" class="av av-photo" data-av="photo" aria-label="사진 올리기">${CAMERA}</button>`;
+const photoInput = document.createElement('input');
+photoInput.type = 'file';
+photoInput.accept = 'image/*';
+photoInput.hidden = true;
+document.body.append(photoInput);
+
+function renderPhotoSlot() {
+  const slot = $('#avatarPick [data-av=photo]');
+  slot.innerHTML = pickPhoto ? `<img src="${pickPhoto}" alt="" /><span class="photo-change">${CAMERA}</span>` : CAMERA;
+  slot.classList.toggle('has-photo', !!pickPhoto);
+}
+
+/** 사진을 가운데 기준 정사각형으로 잘라 작게(160px) 줄임 */
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const SIZE = 160;
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
+  bmp.close?.();
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+photoInput.addEventListener('change', async () => {
+  const file = photoInput.files[0];
+  photoInput.value = '';
+  if (!file) return;
+  try {
+    pickPhoto = await shrinkPhoto(file);
+    renderPhotoSlot();
+    setPick('photo');
+  } catch {
+    toast('이 사진은 쓸 수 없어요');
+  }
+});
+function setPick(k) {
+  pickAvatar = k;
+  for (const b of $('#avatarPick').children) {
+    const on = b.dataset.av === k;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+}
+$('#avatarPick').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-av]');
+  if (!b) return;
+  // 사진 칸: 사진이 없거나 이미 고른 상태에서 다시 누르면 새 사진 고르기
+  if (b.dataset.av === 'photo' && (!pickPhoto || pickAvatar === 'photo')) photoInput.click();
+  else setPick(b.dataset.av);
+});
+
+function openProfile() {
+  const [, user] = accountArgs;
+  if (!user) return;
+  const p = getProfile();
+  pickPhoto = p?.photo || '';
+  renderPhotoSlot();
+  setPick(p?.avatar || avatarKind(user));
+  $('#pNick').value = p?.nick || user.displayName || '';
+  openDialog(profileDlg);
+  setTimeout(() => $('#pNick').focus(), 60);
+}
+
+$('#profileForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nick = $('#pNick').value.trim();
+  if (!nick) {
+    $('#pNick').focus();
+    $('#pNick').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 });
+    return;
+  }
+  closeDialog(profileDlg);
+  saveProfile({ nick, avatar: pickAvatar, photo: pickPhoto })
+    .then(() => toast('프로필을 저장했어요', pickAvatar === 'photo' ? null : pickAvatar))
+    .catch((err) => {
+      console.warn(err);
+      toast(err?.code === 'permission-denied' ? '프로필이 이 기기에만 저장됐어요 (보안 규칙 업데이트 필요)' : '프로필을 서버에 저장하지 못했어요');
+    });
+});
+
+function onProfile(_p, isNew) {
+  renderAccount(...accountArgs);
+  if (!isNew || profileDlg.open) return;
+  // 기록 맞추기 창이 떠 있으면 그게 닫힌 뒤에
+  const cf = $('#conflict');
+  if (cf.open) cf.addEventListener('close', () => setTimeout(openProfile, 250), { once: true });
+  else openProfile();
 }
 
 function countSummary(s) {
@@ -764,7 +878,7 @@ function resolveConflict(local, remote) {
 }
 
 wireDialog($('#conflict'), { outside: false, cancelValue: 'merge' });
-initCloud({ onStatus: renderAccount, resolveConflict, toast }).catch((e) => {
+initCloud({ onStatus: renderAccount, onProfile, resolveConflict, toast }).catch((e) => {
   console.error(e);
   toast('로그인 기능을 불러오지 못했어요');
 });

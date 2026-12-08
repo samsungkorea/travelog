@@ -1587,6 +1587,126 @@ main {
   text-underline-offset: 2px;
 }
 
+.edit-btn {
+  appearance: none;
+  margin-left: auto;
+  align-self: center;
+  border: 1px solid var(--blue-line);
+  background: #fff;
+  border-radius: 999px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue-deep);
+  transition: border-color 0.2s;
+}
+
+.edit-btn:hover {
+  border-color: var(--blue);
+}
+
+/* 프로필 창 */
+.profile-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.avatar-pick {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.avatar-pick .av {
+  appearance: none;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid transparent;
+  transition: border-color 0.2s, transform 0.35s var(--spring);
+}
+
+.avatar-pick .av .mascot {
+  width: 42px;
+  height: 42px;
+}
+
+.avatar-pick .av:hover {
+  transform: translateY(-2px);
+}
+
+.avatar-pick .av.on {
+  border-color: var(--blue);
+  transform: scale(1.06);
+}
+
+.av-eraser {
+  background: #ffe8ef;
+}
+
+.av img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.av-photo {
+  background: var(--paper);
+  color: var(--blue-deep);
+  overflow: hidden;
+  position: relative;
+}
+
+.avatar-pick .av-photo:not(.has-photo) {
+  border: 2px dashed var(--blue-line) !important;
+}
+
+.avatar-pick .av-photo.on:not(.has-photo) {
+  border-color: var(--blue) !important;
+}
+
+.photo-change {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(15, 18, 23, 0.35);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.av-photo:hover .photo-change {
+  opacity: 1;
+}
+
+.nick-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub);
+}
+
+.nick-field input {
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--blue-line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 16px;
+  color: var(--ink);
+  transition: border-color 0.2s;
+}
+
+.nick-field input:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
 .google svg {
   flex: none;
 }

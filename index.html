@@ -146,6 +146,15 @@
       </form>
     </dialog>
 
+    <dialog id="profile" class="detail profile">
+      <form class="detail-inner" id="profileForm" novalidate>
+        <button type="button" class="close" data-close aria-label="닫기">✕</button>
+        <h3 class="profile-title">프로필</h3>
+        <div class="avatar-pick" id="avatarPick" role="radiogroup" aria-label="캐릭터"></div>
+        <label class="nick-field">닉네임<input id="pNick" maxlength="20" autocomplete="nickname" /></label>
+        <button class="btn primary wide" id="pSave">저장</button>
+      </form>
+    </dialog>
     <dialog id="detail" class="detail">
       <form method="dialog" class="detail-inner">
         <button class="close" value="close" aria-label="닫기">✕</button>

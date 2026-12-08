@@ -22,7 +22,7 @@
 5. **Firestore Database**를 만들고, **규칙** 탭에 `firestore.rules` 내용을 붙여 넣고 게시해요.
    (Firebase CLI를 쓴다면 `firebase deploy --only firestore:rules`)
 
-데이터는 `users/{uid}` 문서 하나에 `{ name, countries, updatedAt }` 형태로 저장되고, 보안 규칙상 본인만 읽고 쓸 수 있어요.
+데이터는 `users/{uid}`(여행 기록)와 `profiles/{uid}`(닉네임·캐릭터·사진)에 저장되고, 보안 규칙상 본인만 읽고 쓸 수 있어요. 프로필 사진은 160px로 줄여 문서에 함께 저장해요.
 처음 로그인할 때 이 기기 기록과 계정 기록이 다르면 **합치기 / 계정 기록 / 이 기기 기록** 중에서 고를 수 있어요.
 
 ## 배포
