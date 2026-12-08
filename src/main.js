@@ -19,6 +19,8 @@ import {
 } from './store.js';
 import { createMap, loadWorld } from './map.js';
 import { decodeShare, shareUrl, renderCard } from './share.js';
+import { cloudEnabled, initCloud, signIn, signOutUser } from './cloud.js';
+import { mergeStates } from './store.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -370,6 +372,7 @@ menuPop.addEventListener('click', (e) => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   if (act === 'import') $('#fileInput').click();
+  if (act === 'logout') signOutUser().then(() => toast('로그아웃했어요. 기록은 이 기기에도 남아 있어요'));
   if (act === 'reset' && confirm('모든 여행 기록을 지울까요? 되돌릴 수 없어요.')) {
     replaceState({ name: '', countries: {} });
     toast('기록을 모두 지웠어요');
@@ -454,3 +457,53 @@ loadWorld()
   .catch(() => {
     $('#map .map-loading').textContent = '지도를 불러오지 못했어요. 새로고침해 주세요.';
   });
+
+/* ---------- 로그인 / 동기화 ---------- */
+const SYNC_LABEL = { syncing: '저장 중…', synced: '동기화됨', error: '동기화 오류' };
+function renderAccount(status, user, detail) {
+  const loggedIn = Boolean(user);
+  $('#btnLogin').hidden = status === 'off' || loggedIn;
+  const badge = $('#syncBadge');
+  badge.hidden = !loggedIn || !SYNC_LABEL[status];
+  badge.className = `sync ${status}`;
+  badge.textContent = SYNC_LABEL[status] || '';
+  badge.title = detail || '';
+  const acc = $('#account');
+  acc.hidden = !loggedIn;
+  if (loggedIn) {
+    const avatar = user.photoURL
+      ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" />`
+      : `<span class="avatar-fallback">${esc((user.displayName || user.email || '?')[0])}</span>`;
+    acc.innerHTML = `<div class="account-info">${avatar}<span><b>${esc(user.displayName || '내 계정')}</b><small>${esc(user.email || '')}</small></span></div>
+      <button data-act="logout">로그아웃</button>`;
+  }
+  $('#btnMenu').classList.toggle('has-avatar', loggedIn && !!user.photoURL);
+  $('#btnMenu').innerHTML = loggedIn && user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" />` : '⋯';
+  $('#footerSave').textContent = loggedIn ? 'Google 계정에 동기화돼요' : cloudEnabled ? '로그인하면 여러 기기에서 같은 기록을 볼 수 있어요' : '기록은 이 브라우저에만 저장돼요';
+  if (status === 'error' && detail) toast(detail);
+}
+
+function countSummary(s) {
+  const n = Object.values(s.countries);
+  const been = n.filter((e) => e.s !== 'want').length;
+  const want = n.length - been;
+  return `${been}개국 방문${want ? ` · 위시 ${want}` : ''}`;
+}
+
+function resolveConflict(local, remote) {
+  const dlg = $('#conflict');
+  $('#cfLocal').textContent = countSummary(local);
+  $('#cfRemote').textContent = countSummary(remote);
+  $('#cfMerge').textContent = `(${countSummary(mergeStates(local, remote))})`;
+  return new Promise((resolve) => {
+    dlg.returnValue = '';
+    dlg.addEventListener('close', () => resolve(dlg.returnValue || 'merge'), { once: true });
+    dlg.showModal();
+  });
+}
+
+$('#btnLogin').addEventListener('click', () => signIn());
+initCloud({ onStatus: renderAccount, resolveConflict, toast }).catch((e) => {
+  console.error(e);
+  toast('로그인 기능을 불러오지 못했어요');
+});

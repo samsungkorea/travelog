@@ -10,7 +10,20 @@
 - **나라 목록** — 한/영 검색, 상태·대륙 필터, 목록에서 바로 상태 변경.
 - **나라별 상세** — 처음 간 해, 메모 기록, "지도에서 보기"로 해당 나라로 확대.
 - **공유** — 공유 링크(받은 사람은 읽기 전용으로 보고, 원하면 자기 기록으로 가져오기), 1200×630 공유 카드 이미지 저장.
-- **백업** — JSON 내보내기/불러오기. 기록은 브라우저(localStorage)에 저장되고 서버로 전송되지 않아요.
+- **백업** — JSON 내보내기/불러오기.
+- **로그인 동기화 (선택)** — Firebase를 연결하면 Google 로그인으로 여러 기기에서 같은 기록을 실시간으로 볼 수 있어요. 연결하지 않으면 브라우저(localStorage)에만 저장돼요.
+
+## Firebase 연결
+
+1. [Firebase 콘솔](https://console.firebase.google.com)에서 프로젝트를 만들고 **웹 앱**을 추가해요.
+2. 나오는 `firebaseConfig` 값을 `src/firebase-config.js`에 붙여 넣어요. 공개돼도 되는 값이에요.
+3. **Authentication → 로그인 방법**에서 **Google**을 사용 설정해요.
+4. **Authentication → 설정 → 승인된 도메인**에 사이트 도메인(예: `samsungkorea.kr`)을 추가해요.
+5. **Firestore Database**를 만들고, **규칙** 탭에 `firestore.rules` 내용을 붙여 넣고 게시해요.
+   (Firebase CLI를 쓴다면 `firebase deploy --only firestore:rules`)
+
+데이터는 `users/{uid}` 문서 하나에 `{ name, countries, updatedAt }` 형태로 저장되고, 보안 규칙상 본인만 읽고 쓸 수 있어요.
+처음 로그인할 때 이 기기 기록과 계정 기록이 다르면 **합치기 / 계정 기록 / 이 기기 기록** 중에서 고를 수 있어요.
 
 ## 배포
 
@@ -22,7 +35,7 @@
 npm install
 npm run dev          # 로컬 개발 서버 (아무 정적 서버로 열어도 됨)
 npm run build:data   # 국가 데이터·국기·지도 파일 재생성 (보통 필요 없음)
-npm run build:vendor # vendor/d3.js (d3·topojson 묶음) 재생성 (보통 필요 없음)
+npm run build:vendor # vendor/d3.js, vendor/firebase.js 재생성 (보통 필요 없음)
 ```
 
 ## 데이터 출처
