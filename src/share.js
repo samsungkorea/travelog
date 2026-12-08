@@ -1,4 +1,4 @@
-import { geoPath } from 'd3-geo';
+import { geoPath } from '../vendor/d3.js';
 import { getFeatures, makeProjection, loadWorld } from './map.js';
 import { STATUS, CONTINENT, UN_TOTAL, stats, statusOf, getState } from './store.js';
 

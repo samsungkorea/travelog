@@ -1,8 +1,4 @@
-import { geoNaturalEarth1, geoPath, geoCentroid } from 'd3-geo';
-import { zoom, zoomIdentity } from 'd3-zoom';
-import { select } from 'd3-selection';
-import 'd3-transition';
-import { feature } from 'topojson-client';
+import { geoNaturalEarth1, geoPath, geoCentroid, zoom, zoomIdentity, select, feature } from '../vendor/d3.js';
 import { BY_NUM, BY_ID } from './store.js';
 
 // world-atlas에서 ISO 코드가 비어 있는 지역 매핑

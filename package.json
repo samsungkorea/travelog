@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "다녀온 나라를 기록하는 여행 지도",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "build:data": "node scripts/build-data.mjs"
+    "dev": "vite --open",
+    "start": "vite",
+    "build:data": "node scripts/build-data.mjs",
+    "build:vendor": "esbuild scripts/vendor-entry.js --bundle --format=esm --minify --legal-comments=none --outfile=vendor/d3.js"
   },
   "repository": {
     "type": "git",
@@ -26,6 +26,7 @@
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "flag-icons": "^7.6.0",
     "i18n-iso-countries": "^7.14.0",
     "vite": "^8.4.2",

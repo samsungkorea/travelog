@@ -49,12 +49,15 @@ for (const a2 of codes) {
 if (out.filter((x) => x.un).length !== 195) throw new Error('UN 목록 개수 오류: ' + out.filter((x) => x.un).length);
 out.sort((x, y) => x.ko.localeCompare(y.ko, 'ko'));
 mkdirSync(new URL('../src/data/', import.meta.url), { recursive: true });
-writeFileSync(new URL('../src/data/countries.json', import.meta.url), JSON.stringify(out));
+writeFileSync(
+  new URL('../src/data/countries.js', import.meta.url),
+  '// node scripts/build-data.mjs 로 생성됨\nexport default ' + JSON.stringify(out) + ';\n',
+);
 console.log('국가', out.length, '개 / UN 기준', out.filter((x) => x.un).length);
 
 // 지도 데이터와 국기 SVG를 public/ 으로 복사 (필요할 때만 내려받도록)
 import { copyFileSync, existsSync } from 'node:fs';
-const pub = new URL('../public/', import.meta.url);
+const pub = new URL('../', import.meta.url);
 mkdirSync(new URL('flags/', pub), { recursive: true });
 copyFileSync(require.resolve('world-atlas/countries-50m.json'), new URL('world-50m.json', pub));
 const flagDir = require.resolve('flag-icons/package.json').replace('package.json', 'flags/4x3/');

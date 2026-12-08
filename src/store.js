@@ -1,4 +1,4 @@
-import COUNTRIES from './data/countries.json';
+import COUNTRIES from './data/countries.js';
 
 export { COUNTRIES };
 export const BY_ID = Object.fromEntries(COUNTRIES.map((c) => [c.id, c]));

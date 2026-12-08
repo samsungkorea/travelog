@@ -12,16 +12,18 @@
 - **공유** — 공유 링크(받은 사람은 읽기 전용으로 보고, 원하면 자기 기록으로 가져오기), 1200×630 공유 카드 이미지 저장.
 - **백업** — JSON 내보내기/불러오기. 기록은 브라우저(localStorage)에 저장되고 서버로 전송되지 않아요.
 
+## 배포
+
+빌드 과정이 없는 정적 사이트예요. GitHub Pages 설정에서 **Deploy from a branch → `main` / `(root)`**로 두면 `main`에 푸시할 때마다 그대로 배포돼요.
+
 ## 개발
 
 ```bash
 npm install
-npm run dev        # 개발 서버
-npm run build      # dist/ 에 정적 사이트 빌드
-npm run build:data # 국가 데이터·국기·지도 파일 재생성 (보통 필요 없음)
+npm run dev          # 로컬 개발 서버 (아무 정적 서버로 열어도 됨)
+npm run build:data   # 국가 데이터·국기·지도 파일 재생성 (보통 필요 없음)
+npm run build:vendor # vendor/d3.js (d3·topojson 묶음) 재생성 (보통 필요 없음)
 ```
-
-`main` 브랜치에 푸시하면 GitHub Actions가 GitHub Pages로 배포해요 (저장소 Settings → Pages → Source를 **GitHub Actions**로 설정).
 
 ## 데이터 출처
 

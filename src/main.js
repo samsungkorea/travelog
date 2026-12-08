@@ -1,4 +1,3 @@
-import './style.css';
 import {
   COUNTRIES,
   BY_ID,
