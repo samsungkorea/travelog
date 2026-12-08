@@ -25,6 +25,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent; /* 안드로이드 터치 시 파란 상자 없애기 */
 }
 
 html {
@@ -879,7 +880,6 @@ main {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
   transform-origin: calc(100% / 3) calc(100% / 3);
   will-change: transform; /* 확대 중엔 그려진 이미지를 GPU로 움직임 */
   animation: map-in 0.9s var(--ease) both;
