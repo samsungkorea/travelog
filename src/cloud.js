@@ -48,23 +48,62 @@ export async function initCloud(handlers) {
     if (source === 'local' && user && ready && !isReadonly()) schedulePush();
   });
 
-  fb.onAuthStateChanged(auth, async (u) => {
+  fb.onAuthStateChanged(auth, (u) => {
     stopSync();
     user = u;
     if (!u) {
       setStatus('signed-out');
       return;
     }
-    setStatus('syncing');
-    try {
-      await firstSync();
-      startSnapshot();
-      setStatus('synced');
-    } catch (e) {
-      console.error(e);
-      setStatus('error', firestoreErrorMessage(e));
-    }
+    startSync();
   });
+
+  // 오프라인에서 돌아오면 다시 시도
+  addEventListener('online', () => {
+    if (user && !ready) startSync();
+  });
+}
+
+let retryTimer = null;
+let retryCount = 0;
+let syncing = false;
+
+/** 첫 동기화 + 실시간 구독. 실패하면 점점 간격을 늘려 자동 재시도 */
+async function startSync() {
+  if (!user || syncing) return;
+  syncing = true;
+  clearTimeout(retryTimer);
+  setStatus('syncing');
+  const uid = user.uid;
+  try {
+    await firstSync();
+    if (!user || user.uid !== uid) return;
+    startSnapshot();
+    retryCount = 0;
+    setStatus('synced');
+  } catch (e) {
+    console.error('[travelog] 동기화 실패', e.step, e.code, e);
+    setStatus('error', firestoreErrorMessage(e));
+    scheduleRetry();
+  } finally {
+    syncing = false;
+  }
+}
+
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  const delay = Math.min(60000, 5000 * 2 ** retryCount++);
+  retryTimer = setTimeout(() => {
+    if (user && !ready) startSync();
+  }, delay);
+}
+
+/** 상태 표시를 눌렀을 때 바로 다시 시도 */
+export function retryNow() {
+  if (!user) return;
+  retryCount = 0;
+  if (!ready) startSync();
+  else schedulePush();
 }
 
 function userDoc() {
@@ -73,7 +112,7 @@ function userDoc() {
 
 /** 로그인 직후: 이 기기 기록과 계정 기록을 맞추기 */
 async function firstSync() {
-  const snap = await fb.getDoc(userDoc());
+  const snap = await tagStep('read', fb.getDoc(userDoc()));
   const local = getOwnState();
   if (!snap.exists()) {
     await push(local);
@@ -107,8 +146,23 @@ function startSnapshot() {
       const remote = sanitize(snap.data());
       if (!sameState(getOwnState(), remote)) applyRemote(remote);
     },
-    (e) => setStatus('error', firestoreErrorMessage(e)),
+    (e) => {
+      e.step = 'read';
+      console.error('[travelog] 실시간 구독 실패', e.code, e);
+      stopSync();
+      setStatus('error', firestoreErrorMessage(e));
+      scheduleRetry();
+    },
   );
+}
+
+async function tagStep(step, promise) {
+  try {
+    return await promise;
+  } catch (e) {
+    e.step = step;
+    throw e;
+  }
 }
 
 function stopSync() {
@@ -117,6 +171,7 @@ function stopSync() {
   clearTimeout(pushTimer);
   pushTimer = null;
   ready = false;
+  clearTimeout(retryTimer);
 }
 
 function schedulePush() {
@@ -136,7 +191,7 @@ function schedulePush() {
 
 async function push(state) {
   const clean = sanitize(state);
-  await fb.setDoc(userDoc(), { name: clean.name, countries: clean.countries, updatedAt: fb.serverTimestamp() });
+  await tagStep('write', fb.setDoc(userDoc(), { name: clean.name, countries: clean.countries, updatedAt: fb.serverTimestamp() }));
 }
 
 export async function signIn() {
@@ -173,7 +228,12 @@ function authErrorMessage(e) {
 }
 
 function firestoreErrorMessage(e) {
-  if (e?.code === 'permission-denied') return '저장이 거부됐어요 (Firestore 데이터베이스 생성·보안 규칙 게시 확인)';
+  if (e?.code === 'permission-denied') {
+    return e.step === 'write'
+      ? '쓰기가 거부됐어요 (보안 규칙 내용 확인) · 눌러서 다시 시도'
+      : '읽기가 거부됐어요 (보안 규칙 게시 여부 확인) · 눌러서 다시 시도';
+  }
+  if (e?.code === 'not-found') return 'Firestore 데이터베이스를 찾지 못했어요 · 눌러서 다시 시도';
   if (e?.code === 'unavailable') return '오프라인이에요. 연결되면 다시 동기화해요';
-  return '동기화에 실패했어요';
+  return `동기화에 실패했어요 (${e?.code || '알 수 없음'}) · 눌러서 다시 시도`;
 }

@@ -1405,6 +1405,10 @@ main {
 
 /* ---------- 계정 / 동기화 ---------- */
 .sync {
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--mute);
@@ -1418,6 +1422,8 @@ main {
 
 .sync.error {
   color: var(--pink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 #btnMenu.has-avatar {

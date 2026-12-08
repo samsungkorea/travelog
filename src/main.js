@@ -19,7 +19,7 @@ import {
 } from './store.js';
 import { createMap, loadWorld } from './map.js';
 import { decodeShare, shareUrl, renderCard } from './share.js';
-import { cloudEnabled, initCloud, signIn, signOutUser } from './cloud.js';
+import { cloudEnabled, initCloud, signIn, signOutUser, retryNow } from './cloud.js';
 import { mergeStates } from './store.js';
 import { mascot, sparkle, trackEyes, KIND_OF } from './mascots.js';
 
@@ -537,7 +537,7 @@ loadWorld()
   });
 
 /* ---------- 로그인 / 동기화 ---------- */
-const SYNC_LABEL = { syncing: '저장 중…', synced: '동기화됨', error: '동기화 오류' };
+const SYNC_LABEL = { syncing: '저장 중…', synced: '동기화됨', error: '동기화 오류 · 다시 시도' };
 function renderAccount(status, user, detail) {
   const loggedIn = Boolean(user);
   $('#btnLogin').hidden = status === 'off' || loggedIn;
@@ -581,6 +581,7 @@ function resolveConflict(local, remote) {
 }
 
 $('#btnLogin').addEventListener('click', () => signIn());
+$('#syncBadge').addEventListener('click', () => retryNow());
 initCloud({ onStatus: renderAccount, resolveConflict, toast }).catch((e) => {
   console.error(e);
   toast('로그인 기능을 불러오지 못했어요');
