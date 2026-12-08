@@ -13,7 +13,6 @@
   --lived: #5b4bdb;
   --want: #f2b632;
   --radius: 18px;
-  --shadow: 0 1px 2px rgba(27, 34, 48, 0.04), 0 8px 24px rgba(27, 34, 48, 0.06);
   color-scheme: light;
 }
 
@@ -68,10 +67,8 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   padding: 12px clamp(16px, 4vw, 40px);
-  background: rgba(246, 243, 238, 0.94);
-  backdrop-filter: saturate(1.4) blur(12px);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid transparent;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
 .brand {
@@ -169,7 +166,7 @@ button:disabled {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
@@ -278,7 +275,7 @@ main {
   background: var(--card);
   border-radius: var(--radius);
   padding: 18px 20px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -351,7 +348,7 @@ main {
 .map-card {
   background: var(--card);
   border-radius: calc(var(--radius) + 4px);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
   padding: 14px;
   position: relative;
 }
@@ -392,7 +389,7 @@ main {
 .brush button.on {
   background: #fff;
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(27, 34, 48, 0.12);
+  outline: 1px solid var(--line);
 }
 
 .brush i {
@@ -493,13 +490,6 @@ main {
 .dot.focus {
   stroke: var(--ink);
   stroke-width: 2px;
-  animation: pulse 0.8s ease-in-out 3;
-}
-
-@keyframes pulse {
-  50% {
-    stroke-width: 4px;
-  }
 }
 
 .hint {
@@ -523,7 +513,6 @@ main {
   border-radius: 10px;
   font-size: 13px;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
 
 .tooltip .flag {
@@ -565,7 +554,7 @@ main {
 .panel {
   background: var(--card);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
   padding: 20px;
   min-width: 0;
 }
@@ -816,13 +805,11 @@ main {
   padding: 0;
   border-radius: 22px;
   width: min(420px, calc(100vw - 32px));
-  box-shadow: 0 24px 60px rgba(27, 34, 48, 0.25);
   color: var(--ink);
 }
 
 .detail::backdrop {
-  background: rgba(27, 34, 48, 0.35);
-  backdrop-filter: blur(2px);
+  background: rgba(27, 34, 48, 0.4);
 }
 
 .detail[open] {
@@ -957,30 +944,12 @@ main {
   white-space: nowrap;
 }
 
-.sync::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .sync.synced {
   color: #2e9e6a;
 }
 
-.sync.syncing::before {
-  animation: blink 1s ease-in-out infinite;
-}
-
 .sync.error {
   color: #d23a2a;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
 }
 
 #btnMenu.has-avatar {
@@ -1098,7 +1067,6 @@ main {
   font-size: 14px;
   font-weight: 600;
   transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 .toast.show {
