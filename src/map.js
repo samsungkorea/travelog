@@ -1,4 +1,4 @@
-import { geoNaturalEarth1, geoPath, geoCentroid, geoGraticule10, zoom, zoomIdentity, select, pointer, feature } from '../vendor/d3.js';
+import { geoNaturalEarth1, geoPath, geoCentroid, geoGraticule10, zoom, zoomIdentity, zoomTransform, select, pointer, feature } from '../vendor/d3.js';
 import { BY_NUM, BY_ID } from './store.js';
 
 // world-atlas에서 ISO 코드가 비어 있는 지역 매핑
@@ -113,20 +113,71 @@ export function createMap(container, { onClick, onHover }) {
     .on('mousemove', (ev, d) => onHover(d.cid, ev))
     .on('mouseleave', () => onHover(null));
 
+  const MIN_K = 1;
+  const MAX_K = 16;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let k = 1;
+  let targetK = 1; // 휠 확대 목표 배율
+  let anchor = [WIDTH / 2, HEIGHT / 2];
+  let raf = 0;
+  let lastT = 0;
+
   const zoomer = zoom()
-    .scaleExtent([1, 16])
+    .scaleExtent([MIN_K, MAX_K])
     .translateExtent([
       [0, 0],
       [WIDTH, HEIGHT],
     ])
     .clickDistance(5)
+    // 휠은 아래에서 직접 부드럽게 처리 (드래그·핀치는 d3 기본 동작)
+    .filter((ev) => ev.type !== 'wheel' && !ev.ctrlKey && !ev.button)
     .on('zoom', (ev) => {
       k = ev.transform.k;
+      if (!raf) targetK = k; // 버튼·핀치·이동으로 바뀌면 목표도 맞춰 둠
       g.attr('transform', ev.transform);
       dots.attr('r', 2.6 / Math.sqrt(k));
     });
   svg.call(zoomer).on('dblclick.zoom', null);
+
+  // 휠/트랙패드 확대: 목표 배율을 정해 두고 매 프레임 따라가며 보간
+  svg.on(
+    'wheel.smooth',
+    (ev) => {
+      ev.preventDefault();
+      const unit = ev.deltaMode === 1 ? 0.05 : ev.deltaMode ? 1 : 0.002;
+      const delta = -ev.deltaY * unit * (ev.ctrlKey ? 6 : 1);
+      targetK = Math.max(MIN_K, Math.min(MAX_K, targetK * Math.pow(2, delta)));
+      anchor = pointer(ev, svg.node());
+      svg.interrupt();
+      if (reduceMotion) {
+        svg.call(zoomer.scaleTo, targetK, anchor);
+        return;
+      }
+      if (!raf) {
+        lastT = performance.now();
+        raf = requestAnimationFrame(step);
+      }
+    },
+    { passive: false },
+  );
+
+  function step(now) {
+    const dt = Math.min(64, now - lastT);
+    lastT = now;
+    const cur = zoomTransform(svg.node()).k;
+    // 프레임 속도와 무관하게 같은 느낌이 나도록 시간 기반 감쇠
+    const alpha = 1 - Math.pow(1 - 0.2, dt / 16.7);
+    // 배율은 로그 공간에서 보간해야 확대·축소 속도가 균일함
+    const next = Math.exp(Math.log(cur) + (Math.log(targetK) - Math.log(cur)) * alpha);
+    const done = Math.abs(Math.log(targetK) - Math.log(next)) < 0.002;
+    svg.call(zoomer.scaleTo, done ? targetK : next, anchor);
+    raf = done ? 0 : requestAnimationFrame(step);
+  }
+
+  function stopWheel() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
 
   function update(statusOf, focusId, justId) {
     all.attr('class', function (d) {
@@ -186,11 +237,13 @@ export function createMap(container, { onClick, onHover }) {
   }
 
   function zoomBy(factor) {
-    svg.transition().duration(300).call(zoomer.scaleBy, factor);
+    stopWheel();
+    svg.transition().duration(reduceMotion ? 0 : 520).call(zoomer.scaleBy, factor);
   }
 
   function reset() {
-    svg.transition().duration(450).call(zoomer.transform, zoomIdentity);
+    stopWheel();
+    svg.transition().duration(reduceMotion ? 0 : 800).call(zoomer.transform, zoomIdentity);
   }
 
   function zoomTo(id) {
@@ -214,7 +267,9 @@ export function createMap(container, { onClick, onHover }) {
       .translate(WIDTH / 2, HEIGHT / 2)
       .scale(scale)
       .translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
-    svg.transition().duration(650).call(zoomer.transform, t);
+    stopWheel();
+    // d3 기본 보간(interpolateZoom)으로 멀리 갈수록 살짝 빠졌다가 들어가는 비행 효과
+    svg.transition().duration(reduceMotion ? 0 : 1000).call(zoomer.transform, t);
     return true;
   }
 

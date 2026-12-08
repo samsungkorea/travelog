@@ -49,15 +49,24 @@ function toast(msg, kind) {
 
 /* ---------- 브러시(칠할 상태) ---------- */
 function renderBrush() {
-  const items = [...Object.entries(STATUS), ['erase', { label: '지우개', color: '#F0457A' }]];
-  $('#brush').innerHTML = items
-    .map(
-      ([key, s]) => `
-      <button role="radio" aria-checked="${brush === key}" data-brush="${key}" class="${brush === key ? 'on' : ''}" style="--c:${s.color}">
+  const box = $('#brush');
+  if (!box.children.length) {
+    const items = [...Object.entries(STATUS), ['erase', { label: '지우개', color: '#F0457A' }]];
+    box.innerHTML = items
+      .map(
+        ([key, s]) => `
+      <button role="radio" data-brush="${key}" style="--c:${s.color}">
         ${mascot(KIND_OF[key], 22)}${s.label}
       </button>`,
-    )
-    .join('');
+      )
+      .join('');
+  }
+  // 다시 그리지 않고 상태만 바꿔서 색이 부드럽게 넘어가도록
+  for (const b of box.children) {
+    const on = b.dataset.brush === brush;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
 }
 $('#brush').addEventListener('click', (e) => {
   const b = e.target.closest('[data-brush]');
@@ -94,7 +103,7 @@ const mapHandlers = {
   },
   onHover(id, ev) {
     if (!id) {
-      tooltip.hidden = true;
+      tooltip.classList.remove('show');
       return;
     }
     showTooltip(id, ev);
@@ -104,11 +113,11 @@ const mapHandlers = {
 let lastPos = [0, 0];
 function showTooltip(id, ev) {
   if (ev) lastPos = [ev.clientX, ev.clientY];
-  if (!ev && tooltip.hidden) return; // 터치 기기에서는 툴팁 생략
+  if (!ev && !tooltip.classList.contains('show')) return; // 터치 기기에서는 툴팁 생략
   const c = BY_ID[id];
   const s = statusOf(id);
   tooltip.innerHTML = `${flag(id)}<b>${esc(c.ko)}</b>${s ? `<em style="--c:${STATUS[s].color}">${STATUS[s].label}</em>` : ''}`;
-  tooltip.hidden = false;
+  tooltip.classList.add('show');
   const r = tooltip.getBoundingClientRect();
   let x = lastPos[0] + 14;
   let y = lastPos[1] + 14;
@@ -218,10 +227,17 @@ function renderFilters() {
     if (s) counts[s]++;
     else counts.none++;
   }
-  const items = [['all', '전체'], ...Object.entries(STATUS).map(([k, s]) => [k, s.label]), ['none', '아직']];
-  $('#statusFilter').innerHTML = items
-    .map(([k, label]) => `<button data-f="${k}" class="chip ${filterStatus === k ? 'on' : ''}">${label} <small>${counts[k]}</small></button>`)
-    .join('');
+  const box = $('#statusFilter');
+  if (!box.children.length) {
+    const items = [['all', '전체'], ...Object.entries(STATUS).map(([k, s]) => [k, s.label]), ['none', '아직']];
+    box.innerHTML = items.map(([k, label]) => `<button data-f="${k}" class="chip">${label} <small></small></button>`).join('');
+  }
+  for (const b of box.children) {
+    b.classList.toggle('on', b.dataset.f === filterStatus);
+    const small = b.querySelector('small');
+    const n = String(counts[b.dataset.f]);
+    if (small.textContent !== n) small.textContent = n;
+  }
 }
 
 $('#statusFilter').addEventListener('click', (e) => {
@@ -229,7 +245,7 @@ $('#statusFilter').addEventListener('click', (e) => {
   if (!b) return;
   filterStatus = b.dataset.f;
   renderFilters();
-  renderList();
+  renderList(true);
 });
 
 $('#continentFilter').innerHTML =
@@ -239,12 +255,12 @@ $('#continentFilter').innerHTML =
     .join('');
 $('#continentFilter').addEventListener('change', (e) => {
   filterContinent = e.target.value;
-  renderList();
+  renderList(true);
 });
 
 $('#search').addEventListener('input', (e) => {
   query = e.target.value.trim().toLowerCase();
-  renderList();
+  renderList(true);
 });
 
 function matches(c) {
@@ -259,30 +275,92 @@ function matches(c) {
   return true;
 }
 
-function renderList() {
-  const list = COUNTRIES.filter(matches);
+function rowMeta(c) {
+  const e = getState().countries[c.id];
+  return `${c.en}${c.un ? '' : ' · 지역'}${e?.y ? ` · ${e.y}` : ''}${e?.m ? ' · 📝' : ''}`;
+}
+
+function makeRow(c) {
+  const li = document.createElement('li');
+  li.dataset.row = c.id;
+  const btns = Object.entries(STATUS)
+    .map(([k, st]) => `<button class="pill" style="--c:${st.color};--s:${st.soft}" data-id="${c.id}" data-s="${k}">${st.short}</button>`)
+    .join('');
+  li.innerHTML = `<button class="c-name" data-open="${c.id}">
+      ${flag(c.id)}
+      <span><b>${esc(c.ko)}</b><small></small></span>
+    </button>
+    <div class="pills">${btns}</div>`;
+  return li;
+}
+
+/** 줄을 새로 만들지 않고 상태만 고쳐서 색이 부드럽게 바뀌도록 */
+function patchRow(li, c) {
+  const s = statusOf(c.id);
   const ro = isReadonly();
-  $('#countryList').innerHTML = list.length
-    ? list
-        .map((c) => {
-          const s = statusOf(c.id);
-          const e = getState().countries[c.id];
-          const btns = Object.entries(STATUS)
-            .map(
-              ([k, st]) =>
-                `<button class="pill ${s === k ? 'on' : ''}" style="--c:${st.color};--s:${st.soft}" data-id="${c.id}" data-s="${k}" ${ro ? 'disabled' : ''} aria-pressed="${s === k}">${st.short}</button>`,
-            )
-            .join('');
-          return `<li class="${s ? 's-' + s : ''}">
-          <button class="c-name" data-open="${c.id}">
-            ${flag(c.id)}
-            <span><b>${esc(c.ko)}</b><small>${esc(c.en)}${c.un ? '' : ' · 지역'}${e?.y ? ` · ${e.y}` : ''}${e?.m ? ' · 📝' : ''}</small></span>
-          </button>
-          <div class="pills">${btns}</div>
-        </li>`;
-        })
-        .join('')
-    : `<li class="empty">${mascot('eraser', 56)}<span>조건에 맞는 나라가 없어요</span></li>`;
+  li.className = s ? 's-' + s : '';
+  for (const p of li.querySelectorAll('.pill')) {
+    const on = p.dataset.s === s;
+    p.classList.toggle('on', on);
+    p.setAttribute('aria-pressed', String(on));
+    p.disabled = ro;
+  }
+  const small = li.querySelector('small');
+  const meta = rowMeta(c);
+  if (small.textContent !== meta) small.textContent = meta;
+}
+
+const listEl = $('#countryList');
+/**
+ * @param {boolean} [refilter] 검색·필터를 바꿔 목록이 통째로 바뀌는 경우
+ */
+function renderList(refilter = false) {
+  const list = COUNTRIES.filter(matches);
+  const rows = new Map([...listEl.querySelectorAll('li[data-row]:not(.leaving)')].map((li) => [li.dataset.row, li]));
+  const keep = new Set(list.map((c) => c.id));
+  const removed = [...rows.keys()].filter((id) => !keep.has(id));
+  const gentle = !refilter && !reduceMotion && removed.length <= 6; // 몇 줄만 빠질 때는 접히며 사라지기
+
+  listEl.querySelector('.empty')?.remove();
+  for (const id of removed) {
+    const li = rows.get(id);
+    if (gentle) {
+      li.classList.add('leaving');
+      li.style.height = `${li.offsetHeight}px`;
+      li.animate(
+        [
+          { height: `${li.offsetHeight}px`, opacity: 1 },
+          { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' },
+        ],
+        { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      ).onfinish = () => li.remove();
+    } else li.remove();
+  }
+
+  let prev = null;
+  let entering = 0;
+  for (const c of list) {
+    let li = rows.get(c.id);
+    const fresh = !li;
+    if (fresh) li = makeRow(c);
+    patchRow(li, c);
+    const want = prev ? prev.nextElementSibling : listEl.firstElementChild;
+    if (want !== li) prev ? prev.after(li) : listEl.prepend(li);
+    if (fresh && !reduceMotion && entering < 14) {
+      li.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 360,
+        delay: refilter ? entering * 18 : 0,
+        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        fill: 'backwards',
+      });
+      entering++;
+    }
+    prev = li;
+  }
+  if (!list.length) {
+    listEl.insertAdjacentHTML('beforeend', `<li class="empty">${mascot('eraser', 56)}<span>조건에 맞는 나라가 없어요</span></li>`);
+  }
+  if (refilter && !reduceMotion) listEl.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 $('#countryList').addEventListener('click', (e) => {
@@ -296,8 +374,55 @@ $('#countryList').addEventListener('click', (e) => {
   if (open) openDetail(open.dataset.open);
 });
 
+/* ---------- 다이얼로그 (열고 닫을 때 모두 애니메이션) ---------- */
+function openDialog(d) {
+  d.classList.remove('closing');
+  if (!d.open) d.showModal();
+}
+
+function closeDialog(d, value = '') {
+  if (!d.open || d.classList.contains('closing')) return;
+  if (reduceMotion) {
+    d.close(value);
+    return;
+  }
+  d.classList.add('closing');
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    d.classList.remove('closing');
+    d.close(value);
+  };
+  d.addEventListener('animationend', (e) => e.target === d && finish());
+  setTimeout(finish, 450); // animationend가 오지 않는 경우 대비
+}
+
+/** Esc·바깥 클릭·닫기 버튼을 모두 애니메이션 닫기로 */
+function wireDialog(d, { outside = true, cancelValue = '' } = {}) {
+  d.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeDialog(d, cancelValue);
+  });
+  if (outside) {
+    d.addEventListener('pointerdown', (e) => {
+      d._downOutside = e.target === d;
+    });
+    d.addEventListener('click', (e) => {
+      if (e.target === d && d._downOutside) closeDialog(d, cancelValue);
+    });
+  }
+  d.addEventListener('submit', (e) => {
+    if (e.target.method !== 'dialog') return;
+    e.preventDefault();
+    closeDialog(d, e.submitter?.value || '');
+  });
+  for (const b of d.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeDialog(d, cancelValue));
+}
+
 /* ---------- 상세 다이얼로그 ---------- */
 const dlg = $('#detail');
+wireDialog(dlg);
 const thisYear = new Date().getFullYear();
 $('#dYear').innerHTML =
   `<option value="">선택 안 함</option>` +
@@ -307,11 +432,11 @@ $('#dYear').innerHTML =
 
 function openDetail(id) {
   detailId = id;
-  renderDetail();
-  if (!dlg.open) dlg.showModal();
+  renderDetail(true);
+  openDialog(dlg);
 }
 
-function renderDetail() {
+function renderDetail(fresh = false) {
   if (!detailId) return;
   const c = BY_ID[detailId];
   const e = getState().countries[detailId];
@@ -319,14 +444,24 @@ function renderDetail() {
   $('#dFlag').src = flagSrc(c.id);
   $('#dName').textContent = c.ko;
   $('#dSub').textContent = `${c.en} · ${CONTINENT[c.c]}${c.un ? '' : ' · 속령/지역'}`;
-  $('#dStatus').innerHTML = Object.entries(STATUS)
-    .map(
-      ([k, s]) =>
-        `<button type="button" class="big-pill ${e?.s === k ? 'on' : ''}" style="--c:${s.color};--s:${s.soft}" data-ds="${k}" ${ro ? 'disabled' : ''}>${mascot(KIND_OF[k], 26)}${s.label}</button>`,
-    )
-    .join('');
-  const fields = $('#dFields');
-  fields.hidden = !e || ro;
+  const box = $('#dStatus');
+  if (!box.children.length) {
+    box.innerHTML = Object.entries(STATUS)
+      .map(
+        ([k, s]) =>
+          `<button type="button" class="big-pill" style="--c:${s.color};--s:${s.soft}" data-ds="${k}">${mascot(KIND_OF[k], 26)}${s.label}</button>`,
+      )
+      .join('');
+  }
+  for (const b of box.children) {
+    b.classList.toggle('on', e?.s === b.dataset.ds);
+    b.disabled = ro;
+  }
+  const wrap = $('#dFieldsWrap');
+  if (fresh) wrap.classList.add('instant'); // 새로 열 때는 접힘 애니메이션 없이
+  wrap.classList.toggle('shut', !e || ro);
+  wrap.inert = !e || ro;
+  if (fresh) requestAnimationFrame(() => wrap.classList.remove('instant'));
   if (e) {
     $('#dYear').value = e.y || '';
     if (document.activeElement !== $('#dMemo')) $('#dMemo').value = e.m || '';
@@ -343,7 +478,7 @@ $('#dYear').addEventListener('change', (e) => setDetail(detailId, { y: e.target.
 $('#dMemo').addEventListener('input', (e) => setDetail(detailId, { m: e.target.value }));
 $('#dLocate').addEventListener('click', () => {
   const id = detailId;
-  dlg.close();
+  closeDialog(dlg);
   $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => {
     map.zoomTo(id);
@@ -355,9 +490,6 @@ $('#dLocate').addEventListener('click', () => {
     }, 2400);
   }, 250);
 });
-dlg.addEventListener('click', (e) => {
-  if (e.target === dlg) dlg.close(); // 바깥 클릭 시 닫기
-});
 dlg.addEventListener('close', () => (detailId = null));
 
 /* ---------- 이름 ---------- */
@@ -366,9 +498,15 @@ const measure = document.createElement('span');
 measure.className = 'name-measure';
 nameInput.after(measure);
 function fitName() {
-  measure.textContent = nameInput.value || nameInput.placeholder;
-  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 4}px`;
+  const text = nameInput.value || nameInput.placeholder;
+  if (measure.textContent !== text) measure.textContent = text;
+  // 입력칸 좌우 여백(2px씩) + 커서 자리
+  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 8}px`;
+  nameInput.scrollLeft = 0;
 }
+// 새 글자의 웹폰트 조각이 늦게 도착해 글자 폭이 바뀌어도 다시 맞추기
+new ResizeObserver(fitName).observe(measure);
+document.fonts?.addEventListener?.('loadingdone', fitName);
 document.fonts?.ready.then(fitName);
 nameInput.addEventListener('input', () => {
   setName(nameInput.value);
@@ -376,7 +514,7 @@ nameInput.addEventListener('input', () => {
 });
 
 /* ---------- 공유 / 이미지 / 메뉴 ---------- */
-$('#btnShare').addEventListener('click', async () => {
+async function shareLink() {
   const url = shareUrl(getState());
   const st = stats();
   const text = `${getState().name || '나'}의 여행 지도 — ${st.beenUN}개국 (${st.percent.toFixed(1)}%)`;
@@ -390,34 +528,54 @@ $('#btnShare').addEventListener('click', async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast('공유 링크를 복사했어요');
+    toast('공유 링크를 복사했어요', 'pin');
   } catch {
     prompt('아래 링크를 복사하세요', url);
   }
-});
+}
 
-$('#btnImage').addEventListener('click', async () => {
+async function saveImage() {
   const blob = await renderCard();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `travelog-${new Date().toISOString().slice(0, 10)}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('이미지를 저장했어요');
-});
+  toast('이미지를 저장했어요', 'pin');
+}
 
 const menuPop = $('#menuPop');
-$('#btnMenu').addEventListener('click', (e) => {
+const btnAccount = $('#btnAccount');
+function setMenu(open) {
+  menuPop.classList.toggle('open', open);
+  menuPop.inert = !open;
+  btnAccount.setAttribute('aria-expanded', String(open));
+}
+setMenu(false);
+btnAccount.addEventListener('click', (e) => {
   e.stopPropagation();
-  menuPop.hidden = !menuPop.hidden;
-  $('#btnMenu').setAttribute('aria-expanded', String(!menuPop.hidden));
+  setMenu(!menuPop.classList.contains('open'));
 });
-document.addEventListener('click', () => {
-  menuPop.hidden = true;
-  $('#btnMenu').setAttribute('aria-expanded', 'false');
+document.addEventListener('click', (e) => {
+  if (!menuPop.contains(e.target)) setMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && menuPop.classList.contains('open')) {
+    setMenu(false);
+    btnAccount.focus();
+  }
 });
 menuPop.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  if (act === 'retry') {
+    retryNow();
+    return; // 메뉴는 열어 둔 채 상태 변화를 보여 줌
+  }
+  setMenu(false);
+  if (act === 'share') shareLink();
+  if (act === 'image') saveImage();
+  if (act === 'login') signIn();
   if (act === 'export') {
     const blob = new Blob([JSON.stringify({ app: 'travelog', version: 1, ...getState() }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -427,10 +585,10 @@ menuPop.addEventListener('click', (e) => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   if (act === 'import') $('#fileInput').click();
-  if (act === 'logout') signOutUser().then(() => toast('로그아웃했어요. 기록은 이 기기에도 남아 있어요'));
+  if (act === 'logout') signOutUser().then(() => toast('로그아웃했어요'));
   if (act === 'reset' && confirm('모든 여행 기록을 지울까요? 되돌릴 수 없어요.')) {
     replaceState({ name: '', countries: {} });
-    toast('기록을 모두 지웠어요');
+    toast('기록을 모두 지웠어요', 'eraser');
   }
 });
 $('#fileInput').addEventListener('change', async (e) => {
@@ -457,10 +615,7 @@ function applyMode() {
   nameInput.readOnly = ro;
   if (ro) {
     const st = stats();
-    $('#viewText').innerHTML = `👀 <b>${esc(getState().name || '친구')}</b>님의 지도를 보고 있어요 (${st.beenUN}개국)`;
-    $('#hint').textContent = '공유받은 지도예요. 나라를 누르면 정보를 볼 수 있어요.';
-  } else {
-    $('#hint').textContent = '지도에서 나라를 누르면 위에서 고른 상태로 칠해져요. 같은 상태로 한 번 더 누르면 지워집니다.';
+    $('#viewText').innerHTML = `<b>${esc(getState().name || '친구')}</b>님의 지도 · ${st.beenUN}개국`;
   }
 }
 $('#btnBack').addEventListener('click', () => {
@@ -485,11 +640,17 @@ function renderAll(_state, changedId, source) {
   map?.update(statusOf, focusId, changedId);
   const st = renderStats();
   renderFilters();
-  renderList();
+  renderList(source === 'mode');
   renderDetail();
   if (changedId) {
-    const row = $(`#countryList [data-open="${changedId}"]`)?.closest('li');
-    row?.classList.add('pop');
+    const row = listEl.querySelector(`li[data-row="${changedId}"]`);
+    if (row) {
+      row.classList.remove('pop');
+      void row.offsetWidth;
+      row.classList.add('pop');
+      clearTimeout(row._pop);
+      row._pop = setTimeout(() => row.classList.remove('pop'), 600);
+    }
   }
   // 5개국마다 축하
   if (source === 'local' && lastBeen !== null && st.beenUN > lastBeen && st.beenUN % 5 === 0) {
@@ -537,27 +698,49 @@ loadWorld()
   });
 
 /* ---------- 로그인 / 동기화 ---------- */
-const SYNC_LABEL = { syncing: '저장 중…', synced: '동기화됨', error: '동기화 오류 · 다시 시도' };
+const SYNC_LABEL = { syncing: '저장 중', synced: '동기화됨', error: '동기화 오류 · 다시 시도' };
+// 계정마다 고정된 캐릭터 (구글 프로필 사진 대신)
+function avatarKind(user) {
+  if (!user) return 'pin';
+  const kinds = ['pin', 'home', 'balloon'];
+  let h = 0;
+  for (const ch of user.uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return kinds[h % kinds.length];
+}
+function displayName(user) {
+  return user.displayName || (user.email ? user.email.split('@')[0] : '여행자');
+}
+
+const GOOGLE_ICON = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+
+let lastAvatar = '';
 function renderAccount(status, user, detail) {
   const loggedIn = Boolean(user);
-  $('#btnLogin').hidden = status === 'off' || loggedIn;
-  const badge = $('#syncBadge');
-  badge.hidden = !loggedIn || !SYNC_LABEL[status];
-  badge.className = `sync ${status}`;
-  badge.textContent = SYNC_LABEL[status] || '';
-  badge.title = detail || '';
-  const acc = $('#account');
-  acc.hidden = !loggedIn;
-  if (loggedIn) {
-    const avatar = user.photoURL
-      ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" />`
-      : `<span class="avatar-fallback">${esc((user.displayName || user.email || '?')[0])}</span>`;
-    acc.innerHTML = `<div class="account-info">${avatar}<span><b>${esc(user.displayName || '내 계정')}</b><small>${esc(user.email || '')}</small></span></div>
-      <button data-act="logout">로그아웃</button>`;
+  const kind = avatarKind(user);
+  const av = $('#accAvatar');
+  if (lastAvatar !== kind + loggedIn) {
+    lastAvatar = kind + loggedIn;
+    av.innerHTML = mascot(kind, 30, 'track');
+    av.className = `av av-${kind}${loggedIn ? ' in' : ''}`;
+    if (!reduceMotion) av.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
   }
-  $('#btnMenu').classList.toggle('has-avatar', loggedIn && !!user.photoURL);
-  $('#btnMenu').innerHTML = loggedIn && user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" />` : '⋯';
-  $('#footerSave').textContent = loggedIn ? 'Google 계정에 동기화돼요' : cloudEnabled ? '로그인하면 여러 기기에서 같은 기록을 볼 수 있어요' : '기록은 이 브라우저에만 저장돼요';
+  $('#accName').textContent = loggedIn ? displayName(user) : cloudEnabled ? '로그인' : '메뉴';
+  btnAccount.setAttribute('aria-label', loggedIn ? `${displayName(user)} 계정 메뉴` : '메뉴');
+  btnAccount.classList.toggle('error', status === 'error');
+
+  const acc = $('#account');
+  if (loggedIn) {
+    const label = SYNC_LABEL[status] || '';
+    acc.innerHTML = `<div class="account-info">
+        <span class="av av-${kind} in">${mascot(kind, 34)}</span>
+        <span class="account-text"><b>${esc(displayName(user))}</b><small>${esc(user.email || '')}</small></span>
+      </div>
+      <button type="button" class="sync-state ${status}" ${status === 'error' ? 'data-act="retry"' : 'disabled'} title="${esc(detail || '')}"><i></i>${label}</button>`;
+  } else if (cloudEnabled) {
+    acc.innerHTML = `<button type="button" class="btn ghost wide google" data-act="login">${GOOGLE_ICON}Google로 로그인</button>`;
+  } else acc.innerHTML = '';
+  acc.hidden = !acc.innerHTML;
+  $('#logoutGroup').hidden = !loggedIn;
   if (status === 'error' && detail) toast(detail);
 }
 
@@ -576,12 +759,11 @@ function resolveConflict(local, remote) {
   return new Promise((resolve) => {
     dlg.returnValue = '';
     dlg.addEventListener('close', () => resolve(dlg.returnValue || 'merge'), { once: true });
-    dlg.showModal();
+    openDialog(dlg);
   });
 }
 
-$('#btnLogin').addEventListener('click', () => signIn());
-$('#syncBadge').addEventListener('click', () => retryNow());
+wireDialog($('#conflict'), { outside: false, cancelValue: 'merge' });
 initCloud({ onStatus: renderAccount, resolveConflict, toast }).catch((e) => {
   console.error(e);
   toast('로그인 기능을 불러오지 못했어요');

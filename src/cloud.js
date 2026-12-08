@@ -40,6 +40,7 @@ export async function initCloud(handlers) {
   const app = fb.initializeApp(firebaseConfig);
   auth = fb.getAuth(app);
   db = fb.getFirestore(app);
+  auth.languageCode = 'ko'; // 비밀번호 재설정 메일 등을 한국어로
 
   fb.getRedirectResult(auth).catch((e) => ui.toast(authErrorMessage(e)));
 
