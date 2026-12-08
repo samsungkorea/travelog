@@ -38,26 +38,41 @@ function cleanProfile(p) {
   return out;
 }
 
-async function loadProfile(u) {
+let unsubProfile = null;
+
+/** 프로필 실시간 동기화: 다른 기기에서 바꿔도 바로 반영 */
+function watchProfile(u) {
+  unsubProfile?.();
   try {
     profile = cleanProfile(JSON.parse(localStorage.getItem(profileKey(u.uid)) || 'null'));
   } catch {
     profile = null;
   }
   ui.onProfile?.(profile, false);
-  try {
-    const snap = await fb.getDoc(fb.doc(db, 'profiles', u.uid));
-    if (user?.uid !== u.uid) return;
-    const remote = snap.exists() ? cleanProfile(snap.data()) : null;
-    if (remote) {
-      profile = remote;
-      localStorage.setItem(profileKey(u.uid), JSON.stringify(remote));
-      ui.onProfile?.(profile, false);
-    } else if (!profile) ui.onProfile?.(null, true); // 처음 로그인: 프로필 만들기
-  } catch (e) {
-    console.warn('[travelog] 프로필 불러오기 실패', e.code);
-    if (!profile) ui.onProfile?.(null, true);
-  }
+  let first = true;
+  unsubProfile = fb.onSnapshot(
+    fb.doc(db, 'profiles', u.uid),
+    (snap) => {
+      if (user?.uid !== u.uid || snap.metadata?.hasPendingWrites) return;
+      const remote = snap.exists() ? cleanProfile(snap.data()) : null;
+      const wasFirst = first;
+      first = false;
+      if (remote) {
+        if (JSON.stringify(remote) === JSON.stringify(profile)) return;
+        profile = remote;
+        localStorage.setItem(profileKey(u.uid), JSON.stringify(remote));
+        ui.onProfile?.(profile, false);
+      } else if (profile && wasFirst) {
+        // 이 기기에만 있던 프로필(규칙 게시 전에 만든 것 등)은 서버로 올림
+        fb.setDoc(fb.doc(db, 'profiles', u.uid), profile).catch((e) => console.warn('[travelog] 프로필 업로드 실패', e.code));
+      } else if (!profile && wasFirst) ui.onProfile?.(null, true); // 처음 로그인: 프로필 만들기
+    },
+    (e) => {
+      console.warn('[travelog] 프로필 동기화 실패', e.code);
+      if (!profile && first) ui.onProfile?.(null, true);
+      first = false;
+    },
+  );
 }
 
 /** 프로필 저장. 서버 저장이 막혀도 이 기기에는 저장됨 */
@@ -102,11 +117,13 @@ export async function initCloud(handlers) {
     stopSync();
     user = u;
     profile = null;
+    unsubProfile?.();
+    unsubProfile = null;
     if (!u) {
       setStatus('signed-out');
       return;
     }
-    loadProfile(u);
+    watchProfile(u);
     startSync();
   });
 
