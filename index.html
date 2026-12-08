@@ -44,7 +44,6 @@
           <div class="menu-group">
             <button type="button" data-act="export">기록 내보내기</button>
             <button type="button" data-act="import">기록 불러오기</button>
-            <button type="button" data-act="reset" class="danger">모든 기록 지우기</button>
           </div>
           <div class="menu-group" id="logoutGroup" hidden>
             <button type="button" data-act="logout">로그아웃</button>
@@ -67,7 +66,7 @@
           <span class="title-rest">여행 지도</span>
         </h1>
         <div class="stats" id="stats">
-          <div class="stat main">
+          <div class="stat main" data-stat="been" role="button" tabindex="0">
             <svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="26" class="ring-bg" /><circle cx="32" cy="32" r="26" class="ring-fg" id="ringFg" stroke-dasharray="0 164" /></svg>
             <div class="stat-body">
               <div class="stat-num"><b id="nCountries">0</b><span>/ 195개국</span></div>
@@ -75,16 +74,16 @@
             </div>
             <span class="stat-mascot" data-mascot="pin"></span>
           </div>
-          <div class="stat">
+          <div class="stat" data-stat="continents" role="button" tabindex="0">
             <div class="stat-num"><b id="nContinents">0</b><span>/ 7</span></div>
             <div class="stat-label">대륙</div>
           </div>
-          <div class="stat tint-lived">
+          <div class="stat tint-lived" data-stat="lived" role="button" tabindex="0">
             <div class="stat-num"><b id="nLived">0</b></div>
             <div class="stat-label">살아본 나라</div>
             <span class="stat-mascot" data-mascot="home"></span>
           </div>
-          <div class="stat tint-want">
+          <div class="stat tint-want" data-stat="want" role="button" tabindex="0">
             <div class="stat-num"><b id="nWant">0</b></div>
             <div class="stat-label">가고 싶은 나라</div>
             <span class="stat-mascot" data-mascot="balloon"></span>
@@ -150,6 +149,19 @@
         <div class="avatar-pick" id="avatarPick" role="radiogroup" aria-label="캐릭터"></div>
         <label class="nick-field">닉네임<input id="pNick" maxlength="20" autocomplete="nickname" /></label>
         <button class="btn primary wide" id="pSave">저장</button>
+      </form>
+    </dialog>
+    <dialog id="statDlg" class="detail stat-dlg">
+      <form method="dialog" class="detail-inner">
+        <button class="close" value="close" aria-label="닫기">✕</button>
+        <div class="sd-head">
+          <span id="sdMascot"></span>
+          <div>
+            <h3 id="sdTitle"></h3>
+            <p id="sdSub"></p>
+          </div>
+        </div>
+        <div class="sd-body" id="sdBody"></div>
       </form>
     </dialog>
     <dialog id="detail" class="detail">

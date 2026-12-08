@@ -492,6 +492,101 @@ $('#dLocate').addEventListener('click', () => {
 });
 dlg.addEventListener('close', () => (detailId = null));
 
+/* ---------- 통계 카드 상세 ---------- */
+const statDlg = $('#statDlg');
+wireDialog(statDlg);
+
+function countryChip(c) {
+  const e = getState().countries[c.id];
+  return `<button type="button" class="sd-chip" data-open="${c.id}">${flag(c.id)}<span>${esc(c.ko)}</span>${e?.y ? `<small>${e.y}</small>` : ''}</button>`;
+}
+
+/** 대륙별로 묶은 나라 목록 */
+function byContinentHTML(ids) {
+  const groups = {};
+  for (const id of ids) (groups[BY_ID[id].c] ||= []).push(BY_ID[id]);
+  return Object.keys(CONTINENT)
+    .filter((k) => groups[k])
+    .map(
+      (k) => `<section class="sd-group"><h4>${CONTINENT[k]} <small>${groups[k].length}</small></h4>
+        <div class="sd-chips">${groups[k].sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(countryChip).join('')}</div></section>`,
+    )
+    .join('');
+}
+
+function idsWith(...statuses) {
+  return Object.entries(getState().countries)
+    .filter(([, e]) => statuses.includes(e.s))
+    .map(([id]) => id);
+}
+
+const STAT_VIEW = {
+  been: () => {
+    const st = stats();
+    const ids = idsWith('visited', 'lived');
+    return {
+      kind: 'pin',
+      title: `${st.beenUN}개국`,
+      sub: `세계의 ${st.percent.toFixed(1)}%${st.territories ? ` · 속령·지역 ${st.territories}곳` : ''}`,
+      body: ids.length ? byContinentHTML(ids) : '',
+      empty: '아직 다녀온 나라가 없어요',
+    };
+  },
+  continents: () => {
+    const st = stats();
+    const ids = idsWith('visited', 'lived');
+    const rows = Object.entries(st.byContinent)
+      .filter(([, v]) => v.total > 0)
+      .map(([k, v]) => {
+        const here = ids.filter((id) => BY_ID[id].c === k).map((id) => BY_ID[id]);
+        return `<section class="sd-group">
+          <h4>${CONTINENT[k]} <small>${v.done} / ${v.total}</small></h4>
+          <div class="bar"><i style="width:${(v.done / v.total) * 100}%"></i></div>
+          ${here.length ? `<div class="sd-chips">${here.sort((a, b) => a.ko.localeCompare(b.ko, 'ko')).map(countryChip).join('')}</div>` : ''}
+        </section>`;
+      })
+      .join('');
+    return { kind: 'balloon', title: `${st.continents}개 대륙`, sub: '7개 대륙 중', body: rows };
+  },
+  lived: () => {
+    const ids = idsWith('lived');
+    return { kind: 'home', title: `살아본 나라 ${ids.length}`, sub: '', body: byContinentHTML(ids), empty: '아직 살아본 나라가 없어요' };
+  },
+  want: () => {
+    const ids = idsWith('want');
+    return { kind: 'balloon', title: `가고 싶은 나라 ${ids.length}`, sub: '', body: byContinentHTML(ids), empty: '가고 싶은 나라를 담아 보세요' };
+  },
+};
+
+function openStat(key) {
+  const v = STAT_VIEW[key]();
+  $('#sdMascot').innerHTML = mascot(v.kind, 44, 'track');
+  $('#sdTitle').textContent = v.title;
+  $('#sdSub').textContent = v.sub;
+  $('#sdSub').hidden = !v.sub;
+  $('#sdBody').innerHTML = v.body || `<div class="sd-empty">${mascot('eraser', 48)}<span>${v.empty}</span></div>`;
+  $('#sdBody').scrollTop = 0;
+  openDialog(statDlg);
+}
+
+$('#stats').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-stat]');
+  if (card) openStat(card.dataset.stat);
+});
+$('#stats').addEventListener('keydown', (e) => {
+  const card = e.target.closest('[data-stat]');
+  if (card && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openStat(card.dataset.stat);
+  }
+});
+$('#sdBody').addEventListener('click', (e) => {
+  const id = e.target.closest('[data-open]')?.dataset.open;
+  if (!id) return;
+  closeDialog(statDlg);
+  setTimeout(() => openDetail(id), reduceMotion ? 0 : 230);
+});
+
 /* ---------- 이름 ---------- */
 const nameInput = $('#nameInput');
 const measure = document.createElement('span');
@@ -587,10 +682,6 @@ menuPop.addEventListener('click', (e) => {
   }
   if (act === 'import') $('#fileInput').click();
   if (act === 'logout') signOutUser().then(() => toast('로그아웃했어요'));
-  if (act === 'reset' && confirm('모든 여행 기록을 지울까요? 되돌릴 수 없어요.')) {
-    replaceState({ name: '', countries: {} });
-    toast('기록을 모두 지웠어요', 'eraser');
-  }
 });
 $('#fileInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];

@@ -534,9 +534,131 @@ main {
   animation-delay: 0.28s;
 }
 
+.stat {
+  cursor: pointer;
+}
+
 .stat:hover {
   transform: translateY(-3px);
   border-color: var(--blue-line);
+}
+
+.stat:active {
+  transform: scale(0.98);
+}
+
+/* 통계 카드 상세 */
+.stat-dlg {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.sd-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+}
+
+.sd-head h3 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.sd-head p {
+  margin: 2px 0 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.sd-body {
+  display: grid;
+  gap: 18px;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -6px;
+  padding: 0 6px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--blue-line) transparent;
+}
+
+.sd-group {
+  display: grid;
+  gap: 8px;
+  animation: rise 0.45s var(--ease) both;
+}
+
+.sd-group:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.sd-group:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.sd-group:nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+
+.sd-group h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sd-group h4 small {
+  color: var(--mute);
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+.sd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sd-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.2s, transform 0.3s var(--spring);
+}
+
+.sd-chip:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+
+.sd-chip .flag {
+  width: 24px;
+  height: 18px;
+  border-radius: 999px;
+  outline: 1px solid rgba(15, 18, 23, 0.07);
+  outline-offset: -1px;
+}
+
+.sd-chip small {
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.sd-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  color: var(--mute);
+  font-size: 14px;
 }
 
 .stat.main {
