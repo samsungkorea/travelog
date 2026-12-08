@@ -173,7 +173,7 @@ function authErrorMessage(e) {
 }
 
 function firestoreErrorMessage(e) {
-  if (e?.code === 'permission-denied') return '저장 권한이 없어요 (Firestore 보안 규칙 확인)';
+  if (e?.code === 'permission-denied') return '저장이 거부됐어요 (Firestore 데이터베이스 생성·보안 규칙 게시 확인)';
   if (e?.code === 'unavailable') return '오프라인이에요. 연결되면 다시 동기화해요';
   return '동기화에 실패했어요';
 }
