@@ -6,9 +6,9 @@ export const BY_NUM = Object.fromEntries(COUNTRIES.map((c) => [c.num, c]));
 export const UN_TOTAL = COUNTRIES.filter((c) => c.un).length; // 195
 
 export const STATUS = {
-  visited: { label: '다녀옴', short: '방문', color: '#ff5a3c' },
-  lived: { label: '살아봄', short: '거주', color: '#5b4bdb' },
-  want: { label: '가고 싶음', short: '위시', color: '#f2b632' },
+  visited: { label: '다녀옴', short: '방문', color: '#1570EF', soft: '#E3EEFF' },
+  lived: { label: '살아봄', short: '거주', color: '#6D3FF0', soft: '#EEE8FF' },
+  want: { label: '가고 싶음', short: '위시', color: '#F5A800', soft: '#FFF3D1' },
 };
 
 export const CONTINENT = {

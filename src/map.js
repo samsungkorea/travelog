@@ -1,4 +1,4 @@
-import { geoNaturalEarth1, geoPath, geoCentroid, zoom, zoomIdentity, select, feature } from '../vendor/d3.js';
+import { geoNaturalEarth1, geoPath, geoCentroid, geoGraticule10, zoom, zoomIdentity, select, pointer, feature } from '../vendor/d3.js';
 import { BY_NUM, BY_ID } from './store.js';
 
 // world-atlas에서 ISO 코드가 비어 있는 지역 매핑
@@ -78,6 +78,7 @@ export function createMap(container, { onClick, onHover }) {
 
   const g = svg.append('g');
   g.append('path').attr('class', 'sphere').attr('d', path({ type: 'Sphere' }));
+  g.append('path').attr('class', 'graticule').attr('d', path(geoGraticule10()));
 
   const countries = g
     .append('g')
@@ -87,6 +88,7 @@ export function createMap(container, { onClick, onHover }) {
     .attr('class', 'country')
     .attr('d', path)
     .attr('data-id', (d) => d.cid);
+  const fx = g.append('g').attr('class', 'fx');
 
   // 화면상 너무 작은 나라는 클릭하기 쉽도록 점을 함께 표시
   const tiny = features
@@ -107,7 +109,7 @@ export function createMap(container, { onClick, onHover }) {
 
   const all = g.selectAll('.country, .dot');
   all
-    .on('click', (ev, d) => onClick(d.cid))
+    .on('click', (ev, d) => onClick(d.cid, pointer(ev, g.node())))
     .on('mousemove', (ev, d) => onHover(d.cid, ev))
     .on('mouseleave', () => onHover(null));
 
@@ -126,12 +128,61 @@ export function createMap(container, { onClick, onHover }) {
     });
   svg.call(zoomer).on('dblclick.zoom', null);
 
-  function update(statusOf, focusId) {
+  function update(statusOf, focusId, justId) {
     all.attr('class', function (d) {
       const base = this.tagName === 'circle' ? 'dot' : 'country';
       const s = statusOf(d.cid);
-      return `${base}${s ? ' s-' + s : ''}${d.cid === focusId ? ' focus' : ''}`;
+      return `${base}${s ? ' s-' + s : ''}${d.cid === focusId ? ' focus' : ''}${s && d.cid === justId ? ' just' : ''}`;
     });
+  }
+
+  /** 칠했을 때 퍼지는 물결 + 반짝이 */
+  function burst(xy, color) {
+    if (!xy || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const node = fx.node();
+    const u = 1 / Math.sqrt(k); // 확대해도 화면상 크기가 비슷하도록
+    const spawn = (el, frames, opts) => {
+      node.appendChild(el);
+      el.animate(frames, { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards', ...opts }).onfinish = () => el.remove();
+    };
+    for (const [delay, r] of [
+      [0, 26],
+      [90, 16],
+    ]) {
+      const ring = document.createElementNS(NS, 'circle');
+      ring.setAttribute('cx', xy[0]);
+      ring.setAttribute('cy', xy[1]);
+      ring.setAttribute('r', r * u);
+      ring.setAttribute('class', 'fx-ring');
+      ring.style.stroke = delay ? color : '#fff';
+      spawn(ring, [{ transform: 'scale(0.1)', opacity: 0.9 }, { transform: 'scale(1)', opacity: 0 }], { duration: 620, delay });
+    }
+    const n = 6;
+    const rot = Math.random() * 360;
+    for (let i = 0; i < n; i++) {
+      const a = ((rot + (360 / n) * i) * Math.PI) / 180;
+      const dist = (16 + Math.random() * 12) * u;
+      const size = (3 + Math.random() * 3) * u;
+      const star = document.createElementNS(NS, 'path');
+      const [x, y] = xy;
+      star.setAttribute(
+        'd',
+        `M${x} ${y - size}Q${x} ${y} ${x + size} ${y}Q${x} ${y} ${x} ${y + size}Q${x} ${y} ${x - size} ${y}Q${x} ${y} ${x} ${y - size}Z`,
+      );
+      star.setAttribute('class', 'fx-star');
+      star.style.fill = i % 2 ? color : '#fff';
+      star.style.stroke = color;
+      spawn(
+        star,
+        [
+          { transform: 'translate(0,0) scale(0.2)', opacity: 1 },
+          { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist}px) scale(1.2)`, opacity: 1, offset: 0.6 },
+          { transform: `translate(${Math.cos(a) * dist * 1.25}px, ${Math.sin(a) * dist * 1.25}px) scale(0)`, opacity: 0 },
+        ],
+        { duration: 700 },
+      );
+    }
   }
 
   function zoomBy(factor) {
@@ -167,5 +218,5 @@ export function createMap(container, { onClick, onHover }) {
     return true;
   }
 
-  return { update, zoomBy, reset, zoomTo, hasShape: (id) => features.some((f) => f.cid === id) || id in EXTRA_POINTS };
+  return { update, zoomBy, reset, zoomTo, burst, hasShape: (id) => features.some((f) => f.cid === id) || id in EXTRA_POINTS };
 }

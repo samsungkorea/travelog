@@ -43,7 +43,11 @@ export async function renderCard() {
   ctx.scale(dpr, dpr);
   const font = getComputedStyle(document.body).fontFamily;
 
-  ctx.fillStyle = '#f6f3ee';
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#c9dfff');
+  bg.addColorStop(0.55, '#eaf3ff');
+  bg.addColorStop(1, '#ffffff');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   // 지도
@@ -57,15 +61,15 @@ export async function renderCard() {
   ctx.translate(ox, oy - 40);
   ctx.beginPath();
   path({ type: 'Sphere' });
-  ctx.fillStyle = '#e6ecf1';
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.fill();
   for (const f of getFeatures()) {
     const s = statusOf(f.cid);
     ctx.beginPath();
     path(f);
-    ctx.fillStyle = s ? STATUS[s].color : '#d4d9df';
+    ctx.fillStyle = s ? STATUS[s].color : '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = '#f6f3ee';
+    ctx.strokeStyle = s ? '#ffffff' : '#b9d0f0';
     ctx.lineWidth = 0.5;
     ctx.stroke();
   }
@@ -73,19 +77,19 @@ export async function renderCard() {
 
   // 아래쪽 페이드
   const grad = ctx.createLinearGradient(0, H - 120, 0, H);
-  grad.addColorStop(0, 'rgba(246,243,238,0)');
-  grad.addColorStop(1, 'rgba(246,243,238,1)');
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(1, 'rgba(255,255,255,1)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, H - 120, W, 120);
 
   const st = stats();
   const name = getState().name;
-  ctx.fillStyle = '#1b2230';
+  ctx.fillStyle = '#0f1217';
   ctx.font = `700 40px ${font}`;
   ctx.textBaseline = 'top';
   ctx.fillText(name ? `${name}의 여행 지도` : '나의 여행 지도', 48, 40);
   ctx.font = `500 22px ${font}`;
-  ctx.fillStyle = '#5c6474';
+  ctx.fillStyle = '#4a5568';
   ctx.fillText(
     `${st.beenUN}개국 / ${UN_TOTAL}개국 · 세계의 ${st.percent.toFixed(1)}% · ${st.continents}개 대륙`,
     48,
@@ -102,13 +106,13 @@ export async function renderCard() {
     ctx.beginPath();
     ctx.arc(lx + 8, H - 42, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#1b2230';
+    ctx.fillStyle = '#0f1217';
     const label = `${s.label} ${n}`;
     ctx.fillText(label, lx + 24, H - 52);
     lx += 24 + ctx.measureText(label).width + 28;
   }
   ctx.font = `700 20px ${font}`;
-  ctx.fillStyle = '#ff5a3c';
+  ctx.fillStyle = '#1570ef';
   ctx.textAlign = 'right';
   ctx.fillText('travelog', W - 48, H - 52);
   ctx.textAlign = 'left';

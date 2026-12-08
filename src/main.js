@@ -21,6 +21,7 @@ import { createMap, loadWorld } from './map.js';
 import { decodeShare, shareUrl, renderCard } from './share.js';
 import { cloudEnabled, initCloud, signIn, signOutUser } from './cloud.js';
 import { mergeStates } from './store.js';
+import { mascot, sparkle, trackEyes, KIND_OF } from './mascots.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -36,9 +37,11 @@ let detailId = null;
 
 /* ---------- 토스트 ---------- */
 let toastTimer;
-function toast(msg) {
+function toast(msg, kind) {
   const el = $('#toast');
-  el.textContent = msg;
+  el.innerHTML = `${kind ? mascot(kind, 22) : ''}<span>${esc(msg)}</span>`;
+  el.classList.remove('show');
+  void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
@@ -46,12 +49,12 @@ function toast(msg) {
 
 /* ---------- 브러시(칠할 상태) ---------- */
 function renderBrush() {
-  const items = [...Object.entries(STATUS), ['erase', { label: '지우개', color: '#9aa3b2' }]];
+  const items = [...Object.entries(STATUS), ['erase', { label: '지우개', color: '#F0457A' }]];
   $('#brush').innerHTML = items
     .map(
       ([key, s]) => `
-      <button role="radio" aria-checked="${brush === key}" data-brush="${key}" class="${brush === key ? 'on' : ''}">
-        <i style="--c:${s.color}" class="${key === 'erase' ? 'erase' : ''}"></i>${s.label}
+      <button role="radio" aria-checked="${brush === key}" data-brush="${key}" class="${brush === key ? 'on' : ''}" style="--c:${s.color}">
+        ${mascot(KIND_OF[key], 22)}${s.label}
       </button>`,
     )
     .join('');
@@ -67,7 +70,7 @@ $('#brush').addEventListener('click', (e) => {
 const tooltip = $('#tooltip');
 let map;
 const mapHandlers = {
-  onClick(id) {
+  onClick(id, xy) {
     if (isReadonly()) {
       openDetail(id);
       return;
@@ -77,14 +80,15 @@ const mapHandlers = {
     if (brush === 'erase') {
       if (cur) {
         setStatus(id, null);
-        toast(`${c.ko} 기록을 지웠어요`);
+        toast(`${c.ko} 기록을 지웠어요`, 'eraser');
       }
     } else if (cur === brush) {
       setStatus(id, null);
-      toast(`${c.ko} · ${STATUS[brush].label} 해제`);
+      toast(`${c.ko} · ${STATUS[brush].label} 해제`, 'eraser');
     } else {
       setStatus(id, brush);
-      toast(`${c.ko} · ${STATUS[brush].label} ✓`);
+      map.burst(xy, STATUS[brush].color);
+      toast(`${c.ko} · ${STATUS[brush].label}`, KIND_OF[brush]);
     }
     showTooltip(id);
   },
@@ -122,36 +126,87 @@ document.querySelector('.zoom-ctrl').addEventListener('click', (e) => {
 });
 
 /* ---------- 통계 ---------- */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** 숫자가 부드럽게 올라가는 효과 */
+function tween(el, to, fmt = (v) => String(Math.round(v))) {
+  const from = el._v ?? 0;
+  el._v = to;
+  cancelAnimationFrame(el._raf);
+  if (from === to || reduceMotion) {
+    el.textContent = fmt(to);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 520;
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+const RING_LEN = 2 * Math.PI * 26;
+let continentBuilt = false;
 function renderStats() {
   const st = stats();
-  const ring = (pct) => {
-    const r = 26;
-    const len = 2 * Math.PI * r;
-    return `<svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="${r}" class="ring-bg"/><circle cx="32" cy="32" r="${r}" class="ring-fg" stroke-dasharray="${(len * Math.min(pct, 100)) / 100} ${len}"/></svg>`;
-  };
-  $('#stats').innerHTML = `
-    <div class="stat main">
-      ${ring(st.percent)}
-      <div>
-        <div class="stat-num"><b>${st.beenUN}</b><span>/ ${UN_TOTAL}개국</span></div>
-        <div class="stat-label">세계의 <b>${st.percent.toFixed(1)}%</b>를 다녀왔어요${st.territories ? ` · 속령·지역 +${st.territories}` : ''}</div>
-      </div>
-    </div>
-    <div class="stat"><div class="stat-num"><b>${st.continents}</b><span>/ 7</span></div><div class="stat-label">대륙</div></div>
-    <div class="stat"><div class="stat-num"><b>${st.lived}</b></div><div class="stat-label">살아본 나라</div></div>
-    <div class="stat"><div class="stat-num"><b>${st.want}</b></div><div class="stat-label">가고 싶은 나라</div></div>
-  `;
+  tween($('#nCountries'), st.beenUN);
+  tween($('#nPercent'), st.percent, (v) => `${v.toFixed(1)}%`);
+  tween($('#nContinents'), st.continents);
+  tween($('#nLived'), st.lived);
+  tween($('#nWant'), st.want);
+  $('#nTerr').textContent = st.territories ? ` · 속령·지역 +${st.territories}` : '';
+  $('#ringFg').setAttribute('stroke-dasharray', `${(RING_LEN * Math.min(st.percent, 100)) / 100} ${RING_LEN}`);
 
-  $('#continentList').innerHTML = Object.entries(st.byContinent)
-    .filter(([, v]) => v.total > 0)
-    .map(([key, v]) => {
-      const pct = (v.done / v.total) * 100;
-      return `<li>
-        <div class="c-row"><span>${CONTINENT[key]}</span><span class="c-num"><b>${v.done}</b> / ${v.total}</span></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-      </li>`;
-    })
-    .join('');
+  const rows = Object.entries(st.byContinent).filter(([, v]) => v.total > 0);
+  if (!continentBuilt) {
+    continentBuilt = true;
+    $('#continentList').innerHTML = rows
+      .map(
+        ([key, v]) => `<li data-c="${key}">
+        <div class="c-row"><span>${CONTINENT[key]}</span><span class="c-num"><b>0</b> / ${v.total}</span></div>
+        <div class="bar"><i></i></div>
+      </li>`,
+      )
+      .join('');
+  }
+  for (const [key, v] of rows) {
+    const li = $(`#continentList [data-c="${key}"]`);
+    li.querySelector('b').textContent = v.done;
+    li.querySelector('i').style.width = `${(v.done / v.total) * 100}%`;
+    li.classList.toggle('done', v.done > 0);
+  }
+  return st;
+}
+
+/** 축하 효과: 요소 주변으로 반짝이가 터짐 */
+function celebrate(anchor) {
+  if (reduceMotion) return;
+  const r = anchor.getBoundingClientRect();
+  const colors = ['#1570EF', '#6D3FF0', '#F5A800', '#F0457A'];
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.innerHTML = sparkle(10 + Math.random() * 10, colors[i % 4]);
+    el.style.left = `${r.left + r.width / 2}px`;
+    el.style.top = `${r.top + r.height / 2}px`;
+    document.body.appendChild(el);
+    const a = Math.random() * Math.PI * 2;
+    const d = 50 + Math.random() * 70;
+    el.animate(
+      [
+        { transform: 'translate(-50%,-50%) scale(0.2) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 20}px)) scale(1) rotate(90deg)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.2}px), calc(-50% + ${Math.sin(a) * d * 1.2 + 20}px)) scale(0) rotate(160deg)`, opacity: 0 },
+      ],
+      { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    ).onfinish = () => el.remove();
+  }
 }
 
 /* ---------- 나라 목록 ---------- */
@@ -215,7 +270,7 @@ function renderList() {
           const btns = Object.entries(STATUS)
             .map(
               ([k, st]) =>
-                `<button class="pill ${s === k ? 'on' : ''}" style="--c:${st.color}" data-id="${c.id}" data-s="${k}" ${ro ? 'disabled' : ''} aria-pressed="${s === k}">${st.short}</button>`,
+                `<button class="pill ${s === k ? 'on' : ''}" style="--c:${st.color};--s:${st.soft}" data-id="${c.id}" data-s="${k}" ${ro ? 'disabled' : ''} aria-pressed="${s === k}">${st.short}</button>`,
             )
             .join('');
           return `<li class="${s ? 's-' + s : ''}">
@@ -227,7 +282,7 @@ function renderList() {
         </li>`;
         })
         .join('')
-    : `<li class="empty">조건에 맞는 나라가 없어요</li>`;
+    : `<li class="empty">${mascot('eraser', 56)}<span>조건에 맞는 나라가 없어요</span></li>`;
 }
 
 $('#countryList').addEventListener('click', (e) => {
@@ -267,7 +322,7 @@ function renderDetail() {
   $('#dStatus').innerHTML = Object.entries(STATUS)
     .map(
       ([k, s]) =>
-        `<button type="button" class="big-pill ${e?.s === k ? 'on' : ''}" style="--c:${s.color}" data-ds="${k}" ${ro ? 'disabled' : ''}>${s.label}</button>`,
+        `<button type="button" class="big-pill ${e?.s === k ? 'on' : ''}" style="--c:${s.color};--s:${s.soft}" data-ds="${k}" ${ro ? 'disabled' : ''}>${mascot(KIND_OF[k], 26)}${s.label}</button>`,
     )
     .join('');
   const fields = $('#dFields');
@@ -425,12 +480,23 @@ $('#btnAdopt').addEventListener('click', () => {
 
 /* ---------- 렌더 루프 ---------- */
 let focusId = null;
-function renderAll() {
-  map?.update(statusOf, focusId);
-  renderStats();
+let lastBeen = null;
+function renderAll(_state, changedId, source) {
+  map?.update(statusOf, focusId, changedId);
+  const st = renderStats();
   renderFilters();
   renderList();
   renderDetail();
+  if (changedId) {
+    const row = $(`#countryList [data-open="${changedId}"]`)?.closest('li');
+    row?.classList.add('pop');
+  }
+  // 5개국마다 축하
+  if (source === 'local' && lastBeen !== null && st.beenUN > lastBeen && st.beenUN % 5 === 0) {
+    celebrate($('#nCountries'));
+    toast(`${st.beenUN}개국 달성! 멋져요`, 'pin');
+  }
+  lastBeen = st.beenUN;
   if (document.activeElement !== nameInput) nameInput.value = getState().name;
   fitName();
 }
@@ -444,6 +510,18 @@ function bootFromHash() {
   renderAll();
 }
 window.addEventListener('hashchange', bootFromHash);
+
+$('#brandMark').innerHTML = mascot('pin', 30);
+for (const el of document.querySelectorAll('[data-mascot]')) el.innerHTML = mascot(el.dataset.mascot, 56, 'track');
+$('#heroDeco').innerHTML = `
+  <span class="deco d1">${mascot('pin', 92, 'track')}</span>
+  <span class="deco d2">${mascot('balloon', 76, 'track')}</span>
+  <span class="deco d3">${mascot('home', 70, 'track')}</span>
+  <span class="deco s1">${sparkle(26, '#8FC0FF')}</span>
+  <span class="deco s2">${sparkle(18, '#FFD25E')}</span>
+  <span class="deco s3">${sparkle(20, '#F58BB0')}</span>
+  <span class="deco s4">${sparkle(14, '#A88CFF')}</span>`;
+trackEyes();
 
 renderBrush();
 bootFromHash();
