@@ -15,6 +15,9 @@
   --land: #ffffff;
   --land-line: #b9d0f0;
   --radius: 24px;
+  --grad-wash: radial-gradient(120% 90% at 0% 100%, #e9dcff 0%, transparent 55%),
+    radial-gradient(90% 80% at 55% 110%, #fff1c9 0%, transparent 60%),
+    radial-gradient(110% 90% at 100% 100%, #cfe5ff 0%, transparent 60%);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: light;
@@ -31,7 +34,7 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  background: #e6f0ff;
+  background: linear-gradient(180deg, #c9dfff 0, #e2eeff 260px, #f6faff 620px, #ffffff 1100px) no-repeat, #ffffff;
   font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
     'Noto Sans KR', 'Malgun Gothic', sans-serif;
   font-size: 15px;
@@ -64,6 +67,10 @@ button:disabled {
 
 [hidden] {
   display: none !important;
+}
+
+.defs {
+  position: absolute;
 }
 
 /* ---------- 캐릭터 ---------- */
@@ -120,7 +127,9 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   padding: 12px clamp(16px, 4vw, 40px);
-  background: #e6f0ff;
+  background: rgba(214, 231, 255, 0.78);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .brand {
@@ -519,18 +528,15 @@ main {
   justify-content: flex-start;
   align-items: center;
   gap: 18px;
-  background: #eef5ff;
-  border-color: #d6e6fb;
+  background: var(--grad-wash), #fff;
 }
 
 .stat.tint-lived {
-  background: #f3efff;
-  border-color: #e3dafc;
+  background: radial-gradient(120% 100% at 100% 100%, #ece4ff 0%, transparent 60%), #fff;
 }
 
 .stat.tint-want {
-  background: #fff7e0;
-  border-color: #f8e7b4;
+  background: radial-gradient(120% 100% at 100% 100%, #fff0c4 0%, transparent 60%), #fff;
 }
 
 .stat-mascot {
@@ -718,7 +724,7 @@ main {
 .map-wrap {
   border-radius: 18px;
   overflow: hidden;
-  background: #d9e8ff;
+  background: linear-gradient(180deg, #d5e7ff, #eef5ff);
   touch-action: none;
 }
 
@@ -745,7 +751,7 @@ main {
 }
 
 .sphere {
-  fill: #d9e8ff;
+  fill: url(#f-ocean);
 }
 
 .graticule {
@@ -786,19 +792,19 @@ main {
 
 .country.s-visited,
 .dot.s-visited {
-  fill: var(--blue);
+  fill: url(#f-visited);
   stroke: #fff;
 }
 
 .country.s-lived,
 .dot.s-lived {
-  fill: var(--purple);
+  fill: url(#f-lived);
   stroke: #fff;
 }
 
 .country.s-want,
 .dot.s-want {
-  fill: var(--yellow);
+  fill: url(#f-want);
   stroke: #fff;
 }
 
@@ -924,6 +930,8 @@ main {
 .continents {
   position: sticky;
   top: 80px;
+  background: radial-gradient(130% 60% at 0% 100%, #efe7ff 0%, transparent 60%),
+    radial-gradient(110% 55% at 100% 100%, #d9eaff 0%, transparent 60%), #fff;
 }
 
 .continents ul {
@@ -1195,11 +1203,13 @@ main {
   border-radius: 28px;
   width: min(420px, calc(100vw - 32px));
   color: var(--ink);
-  background: #fff;
+  background: var(--grad-wash), #fff;
 }
 
 .detail::backdrop {
-  background: rgba(15, 18, 23, 0.45);
+  background: rgba(15, 18, 23, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   animation: fade 0.25s both;
 }
 

@@ -43,7 +43,11 @@ export async function renderCard() {
   ctx.scale(dpr, dpr);
   const font = getComputedStyle(document.body).fontFamily;
 
-  ctx.fillStyle = '#e6f0ff';
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#c9dfff');
+  bg.addColorStop(0.6, '#eef5ff');
+  bg.addColorStop(1, '#ffffff');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   // 지도
