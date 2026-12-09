@@ -35,6 +35,18 @@ html {
   scrollbar-gutter: stable; /* 스크롤 잠글 때 화면이 옆으로 밀리지 않게 */
 }
 
+/* 사파리에서 맨 위를 당겨 늘렸을 때 흰 바탕 대신 상단과 같은 하늘색이 보이게 */
+html::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100vh;
+  height: 100vh;
+  background: #c9dfff;
+  pointer-events: none;
+}
+
 /* 팝업이 떠 있으면 뒤 화면은 스크롤·조작 불가 */
 html:has(dialog[open]) {
   overflow: hidden;
