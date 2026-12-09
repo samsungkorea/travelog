@@ -409,7 +409,7 @@ main {
   font-weight: 700;
   letter-spacing: -0.04em;
   padding: 0 2px;
-  margin: 0 0.06em 0 0;
+  margin: 0 -0.12em 0 0;
   color: var(--ink);
   border-bottom: 3px dotted rgba(21, 112, 239, 0.4);
   min-width: 0.5em;
@@ -2211,11 +2211,45 @@ html.map-full .tooltip {
     border-radius: 24px;
   }
 
+  /* 붓 4개는 한 줄에, 확대·전체화면 버튼은 지도 위 오른쪽 아래에 띄움 */
+  .map-toolbar {
+    margin-bottom: 10px;
+  }
+
+  .brush {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+
   .brush button {
     height: 38px;
-    padding: 0 12px 0 8px;
-    font-size: 13px;
-    gap: 5px;
+    padding: 0 4px;
+    justify-content: center;
+    font-size: 12.5px;
+    gap: 3px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .brush button .mascot {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  .zoom-ctrl {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    z-index: 2;
+    gap: 6px;
+  }
+
+  .zoom-pill,
+  .full-btn {
+    box-shadow: 0 4px 14px rgba(20, 60, 120, 0.12);
   }
 
   .zoom-pill,
@@ -2230,6 +2264,30 @@ html.map-full .tooltip {
 
   .full-btn {
     width: 38px;
+  }
+
+  .map-card.full .zoom-ctrl {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+/* 아주 좁은 폰(아이폰 SE 등)에서도 붓 4개가 한 줄에 들어가게 */
+@media (max-width: 370px) {
+  .brush {
+    gap: 4px;
+  }
+
+  .brush button {
+    font-size: 11.5px;
+    gap: 2px;
+    padding: 0 2px;
+    letter-spacing: -0.04em;
+  }
+
+  .brush button .mascot {
+    width: 16px;
+    height: 16px;
   }
 
   .panel {

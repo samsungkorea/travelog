@@ -649,17 +649,35 @@ nameInput.after(measure);
 function fitName() {
   const text = nameInput.value || nameInput.placeholder;
   if (measure.textContent !== text) measure.textContent = text;
-  // 입력칸 좌우 여백(2px씩) + 커서 자리
-  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 5}px`;
+  // 글자 폭 + 좌우 여백(2px씩). 커서는 오른쪽 여백 안에 들어감 → '삼성의'처럼 붙어 보이게
+  nameInput.style.width = `${Math.ceil(measure.getBoundingClientRect().width) + 4}px`;
   nameInput.scrollLeft = 0;
 }
 // 새 글자의 웹폰트 조각이 늦게 도착해 글자 폭이 바뀌어도 다시 맞추기
 new ResizeObserver(fitName).observe(measure);
 document.fonts?.addEventListener?.('loadingdone', fitName);
 document.fonts?.ready.then(fitName);
+let nickTimer = null;
 nameInput.addEventListener('input', () => {
   setName(nameInput.value);
   fitName();
+  // 로그인 중이면 프로필 닉네임도 같이 바꿈
+  const p = getProfile();
+  const nick = nameInput.value.trim();
+  clearTimeout(nickTimer);
+  if (p && nick && nick !== p.nick) nickTimer = setTimeout(saveNick, 700);
+});
+function saveNick() {
+  nickTimer = null;
+  const p = getProfile();
+  const nick = nameInput.value.trim();
+  if (p && nick && nick !== p.nick) saveProfile({ ...p, nick }).catch(() => {});
+}
+nameInput.addEventListener('blur', () => {
+  if (nickTimer) {
+    clearTimeout(nickTimer);
+    saveNick();
+  } else syncNameWithNick();
 });
 
 /* ---------- 공유 / 이미지 / 메뉴 ---------- */
@@ -860,6 +878,7 @@ let lastAvatar = '';
 let accountArgs = ['signed-out', null];
 function renderAccount(status, user, detail) {
   accountArgs = [status, user];
+  if (status === 'synced') queueMicrotask(syncNameWithNick);
   const loggedIn = Boolean(user);
   const kind = avatarKind(user);
   const av = $('#accAvatar');
@@ -985,8 +1004,16 @@ $('#profileForm').addEventListener('submit', (e) => {
     });
 });
 
+// 로그인 중엔 지도 제목 이름 = 프로필 닉네임 (한 이름으로)
+function syncNameWithNick() {
+  const nick = getProfile()?.nick;
+  if (!nick || accountArgs[0] !== 'synced' || isReadonly() || document.activeElement === nameInput) return;
+  if (getState().name !== nick) setName(nick);
+}
+
 function onProfile(_p, isNew) {
   renderAccount(...accountArgs);
+  syncNameWithNick();
   if (!isNew || profileDlg.open) return;
   openProfile();
 }

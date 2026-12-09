@@ -11,7 +11,8 @@ let db;
 let user = null;
 let unsubSnapshot = null;
 let pushTimer = null;
-let ready = false; // 첫 동기화(병합)가 끝났는지
+let ready = false; // 첫 동기화가 끝났는지
+let editedOffline = false; // 로그인 상태에서 동기화가 안 될 때 고친 게 있는지 (연결되면 서버에 올림)
 let ui = {};
 
 /** 상태: 'off' | 'signed-out' | 'syncing' | 'synced' | 'error' */
@@ -109,11 +110,14 @@ export async function initCloud(handlers) {
 
   // 이 기기에서 수정하면 클라우드로 올리기
   subscribe((state, id, source) => {
-    if (source === 'local' && user && ready && !isReadonly()) schedulePush();
+    if (source !== 'local' || !user || isReadonly()) return;
+    if (ready) schedulePush();
+    else if (status === 'error') editedOffline = true; // 연결 문제로 동기화가 멈춘 동안 고친 것
   });
 
   fb.onAuthStateChanged(auth, (u) => {
     stopSync();
+    editedOffline = false;
     user = u;
     profile = null;
     unsubProfile?.();
@@ -178,14 +182,15 @@ function userDoc() {
   return fb.doc(db, 'users', user.uid);
 }
 
-/** 로그인 직후: 서버 기록이 기준. 서버에 기록이 없을 때(첫 로그인)만 이 기기 기록을 올림 */
+/** 로그인 직후: 서버 기록이 기준. 서버에 기록이 없을 때(첫 로그인)나, 로그인한 채 오프라인에서 고친 게 있을 때만 이 기기 기록을 올림 */
 async function firstSync() {
   const snap = await tagStep('read', fb.getDoc(userDoc()));
-  if (!snap.exists()) await push(getOwnState());
+  if (!snap.exists() || editedOffline) await push(getOwnState());
   else {
     const remote = sanitize(snap.data());
     if (!sameState(getOwnState(), remote)) applyRemote(remote);
   }
+  editedOffline = false;
   ready = true;
 }
 
@@ -268,6 +273,8 @@ export async function signOutUser() {
     await push(getOwnState()).catch(() => {});
   }
   await fb.signOut(auth);
+  // 기록은 계정 것이므로 기기에서 지움 (다시 로그인하면 서버에서 불러옴)
+  applyRemote({ name: '', countries: {} });
 }
 
 function authErrorMessage(e) {
