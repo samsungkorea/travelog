@@ -1030,9 +1030,7 @@ html.map-full .tooltip {
   border-radius: 0;
   display: flex;
   flex-direction: column;
-  padding: max(12px, env(safe-area-inset-top))
-    max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) 0 0;
   background: var(--grad-wash), #fff;
   box-shadow: 0 0 0 100vmax #fff;
   animation: full-in 0.35s var(--ease);
@@ -1042,10 +1040,17 @@ html.map-full .tooltip {
   animation: full-out 0.22s var(--ease) forwards;
 }
 
+.map-card.full .map-toolbar {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+/* 지도는 좌우·아래 끝까지 꽉 채움 */
 .map-card.full .map-wrap {
   flex: 1;
   min-height: 0;
   aspect-ratio: auto;
+  border-radius: 0;
 }
 
 @keyframes full-in {
