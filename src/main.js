@@ -20,7 +20,6 @@ import {
 import { createMap, loadWorld } from './map.js';
 import { decodeShare, shareUrl, renderCard } from './share.js';
 import { cloudEnabled, initCloud, signIn, signOutUser, retryNow, getProfile, saveProfile, AVATARS } from './cloud.js';
-import { mergeStates } from './store.js';
 import { mascot, sparkle, trackEyes, KIND_OF } from './mascots.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -989,33 +988,10 @@ $('#profileForm').addEventListener('submit', (e) => {
 function onProfile(_p, isNew) {
   renderAccount(...accountArgs);
   if (!isNew || profileDlg.open) return;
-  // 기록 맞추기 창이 떠 있으면 그게 닫힌 뒤에
-  const cf = $('#conflict');
-  if (cf.open) cf.addEventListener('close', () => setTimeout(openProfile, 250), { once: true });
-  else openProfile();
+  openProfile();
 }
 
-function countSummary(s) {
-  const n = Object.values(s.countries);
-  const been = n.filter((e) => e.s !== 'want').length;
-  const want = n.length - been;
-  return `${been}개국 방문${want ? ` · 위시 ${want}` : ''}`;
-}
-
-function resolveConflict(local, remote) {
-  const dlg = $('#conflict');
-  $('#cfLocal').textContent = countSummary(local);
-  $('#cfRemote').textContent = countSummary(remote);
-  $('#cfMerge').textContent = `(${countSummary(mergeStates(local, remote))})`;
-  return new Promise((resolve) => {
-    dlg.returnValue = '';
-    dlg.addEventListener('close', () => resolve(dlg.returnValue || 'merge'), { once: true });
-    openDialog(dlg);
-  });
-}
-
-wireDialog($('#conflict'), { outside: false, cancelValue: 'merge' });
-initCloud({ onStatus: renderAccount, onProfile, resolveConflict, toast }).catch((e) => {
+initCloud({ onStatus: renderAccount, onProfile, toast }).catch((e) => {
   console.error(e);
   toast('로그인 기능을 불러오지 못했어요');
 });

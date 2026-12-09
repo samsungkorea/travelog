@@ -1809,48 +1809,6 @@ html.map-full .tooltip {
   border-color: var(--blue);
 }
 
-.conflict h3 {
-  margin: 0;
-  font-size: 22px;
-  letter-spacing: -0.03em;
-}
-
-.conflict-desc {
-  margin: 4px 0 0;
-  color: var(--sub);
-  font-size: 14px;
-}
-
-.conflict-compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.conflict-compare div {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-}
-
-.conflict-compare small {
-  color: var(--mute);
-  font-size: 12px;
-}
-
-.conflict-actions {
-  display: grid;
-  gap: 8px;
-}
-
-.conflict-actions small {
-  font-weight: 500;
-  opacity: 0.75;
-}
-
 /* ---------- 계정 / 동기화 ---------- */
 .account-btn {
   appearance: none;

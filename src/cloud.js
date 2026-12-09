@@ -1,7 +1,7 @@
 // Firebase 로그인 + Firestore 동기화
 // 문서 구조: users/{uid} = { name, countries: { KR: { s, y?, m? }, ... }, updatedAt }
 import { firebaseConfig } from './firebase-config.js';
-import { subscribe, getOwnState, applyRemote, replaceState, isReadonly, isEmpty, mergeStates, sameState, sanitize } from './store.js';
+import { subscribe, getOwnState, applyRemote, isReadonly, sameState, sanitize } from './store.js';
 
 export const cloudEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
@@ -90,7 +90,6 @@ export const getStatus = () => status;
 /**
  * @param {{
  *   onStatus:(status:string, user:object|null, detail?:string)=>void,
- *   resolveConflict:(local:object, remote:object)=>Promise<'merge'|'remote'|'local'>,
  *   toast:(msg:string)=>void,
  * }} handlers
  */
@@ -179,30 +178,13 @@ function userDoc() {
   return fb.doc(db, 'users', user.uid);
 }
 
-/** 로그인 직후: 이 기기 기록과 계정 기록을 맞추기 */
+/** 로그인 직후: 서버 기록이 기준. 서버에 기록이 없을 때(첫 로그인)만 이 기기 기록을 올림 */
 async function firstSync() {
   const snap = await tagStep('read', fb.getDoc(userDoc()));
-  const local = getOwnState();
-  if (!snap.exists()) {
-    await push(local);
-  } else {
+  if (!snap.exists()) await push(getOwnState());
+  else {
     const remote = sanitize(snap.data());
-    if (sameState(local, remote)) {
-      // 같으면 할 일 없음
-    } else if (isEmpty(local)) {
-      applyRemote(remote);
-    } else if (isEmpty(remote)) {
-      await push(local);
-    } else {
-      const choice = await ui.resolveConflict(local, remote);
-      if (choice === 'remote') applyRemote(remote);
-      else {
-        const next = choice === 'merge' ? mergeStates(local, remote) : local;
-        if (isReadonly()) applyRemote(next);
-        else replaceState(next); // 화면 갱신 (ready 전이라 자동 업로드는 안 됨)
-        await push(next);
-      }
-    }
+    if (!sameState(getOwnState(), remote)) applyRemote(remote);
   }
   ready = true;
 }
