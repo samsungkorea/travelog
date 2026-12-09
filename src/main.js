@@ -24,6 +24,10 @@ import { mergeStates } from './store.js';
 import { mascot, sparkle, trackEyes, KIND_OF } from './mascots.js';
 
 const $ = (sel) => document.querySelector(sel);
+
+// 키보드(Tab)로 이동할 때만 포커스 테두리 표시
+addEventListener('keydown', (e) => e.key === 'Tab' && document.documentElement.classList.add('kbd'), true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const flagSrc = (id) => `flags/${id.toLowerCase()}.svg`;
 const flag = (id) => `<img class="flag" src="${flagSrc(id)}" alt="" loading="lazy" decoding="async" />`;
