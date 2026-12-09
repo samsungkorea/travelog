@@ -141,6 +141,9 @@ document.querySelector('.zoom-ctrl').addEventListener('click', (e) => {
 /* ---------- 지도 전체화면 ---------- */
 const mapCard = $('#mapCard');
 const isFull = () => mapCard.classList.contains('full');
+// 전체화면일 때만 아이패드·아이폰 홈바 영역까지 그리기 허용 (평소 화면은 그대로)
+const viewportMeta = document.querySelector('meta[name=viewport]');
+const setCover = (on) => viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1.0' + (on ? ', viewport-fit=cover' : ''));
 function setFull(on) {
   if (on === isFull()) return;
   const btn = $('[data-zoom=full]');
@@ -148,6 +151,7 @@ function setFull(on) {
   btn.setAttribute('aria-label', on ? '전체화면 닫기' : '지도 전체화면');
   if (on) {
     mapCard.classList.remove('leaving');
+    setCover(true);
     mapCard.classList.add('full');
     document.documentElement.classList.add('map-full');
     // 지원하면 브라우저 화면 자체도 전체화면 (아이폰 사파리는 미지원 → 화면 안에서만 꽉 채움)
@@ -164,6 +168,7 @@ function setFull(on) {
     document.documentElement.classList.remove('map-full');
     const done = () => {
       mapCard.classList.remove('full', 'leaving');
+      setCover(false);
       map?.reset();
     };
     if (reduceMotion) done();
