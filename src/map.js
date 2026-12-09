@@ -140,7 +140,6 @@ export function createMap(container, { onClick, onHover }) {
 
   const svg = select(container)
     .append('svg')
-    .attr('viewBox', `${-WIDTH * OVER} ${-HEIGHT * OVER} ${WIDTH * (1 + 2 * OVER)} ${HEIGHT * (1 + 2 * OVER)}`)
     .attr('class', 'world')
     .attr('role', 'img')
     .attr('aria-label', '세계 지도: 나라를 눌러 기록하세요');
@@ -209,14 +208,32 @@ export function createMap(container, { onClick, onHover }) {
   let committed = zoomIdentity; // g에 실제로 적용된 변환 (px 단위)
   let current = zoomIdentity;
   let idle = 0;
-  const scaleF = () => host.clientWidth / WIDTH || 1; // viewBox → px
+
+  /*
+   * 지도 칸의 비율이 바뀌어도(전체화면 등) 꽉 차게:
+   * 가로는 지도 폭에 맞추고(f = px/단위), 세로는 남는 만큼 viewBox를 늘려 지도를 가운데에 둠.
+   * originY = 지도 칸 맨 위가 가리키는 viewBox 세로 좌표
+   */
+  let f = 1;
+  let originY = 0;
+  function layout() {
+    const w = host.clientWidth || WIDTH;
+    const h = host.clientHeight || HEIGHT;
+    f = w / WIDTH;
+    const hu = h / f;
+    originY = -(hu - HEIGHT) / 2;
+    svg.attr('viewBox', `${-WIDTH * OVER} ${originY - hu * OVER} ${WIDTH * (1 + 2 * OVER)} ${hu * (1 + 2 * OVER)}`);
+  }
+  layout();
+  /** viewBox 좌표 → 확대 전 px 좌표 */
+  const toPx = ([x, y]) => [x * f, (y - originY) * f];
 
   function commit() {
     clearTimeout(idle);
     idle = 0;
     committed = current;
-    const f = scaleF();
-    g.attr('transform', `translate(${committed.x / f},${committed.y / f}) scale(${committed.k})`);
+    const k = committed.k;
+    g.attr('transform', `translate(${committed.x / f},${committed.y / f + originY * (1 - k)}) scale(${k})`);
     g.style('--k', committed.k);
     applyLod(committed.k);
     dots.attr('r', 2.6 / Math.sqrt(committed.k));
@@ -273,16 +290,22 @@ export function createMap(container, { onClick, onHover }) {
   const hostSel = select(host);
   hostSel.call(zoomer).on('dblclick.zoom', null);
 
-  // 창 크기가 바뀌면 같은 위치가 보이도록 변환을 비율대로 옮김
-  let lastW = host.clientWidth;
+  // 크기가 바뀌면(창 크기·전체화면) 화면 가운데에 보이던 곳이 그대로 가운데에 오도록
+  let lastSize = [host.clientWidth, host.clientHeight];
   new ResizeObserver(() => {
     const w = host.clientWidth;
-    if (!w || w === lastW) return;
-    const s = w / lastW;
-    lastW = w;
+    const h = host.clientHeight;
+    if (!w || !h || (w === lastSize[0] && h === lastSize[1])) return;
     const t = zoomTransform(host);
-    host.__zoom = zoomIdentity.translate(t.x * s, t.y * s).scale(t.k);
-    current = host.__zoom;
+    // 이전 크기 기준으로 가운데의 viewBox 좌표
+    const ux = (lastSize[0] / 2 - t.x) / t.k / f;
+    const uy = (lastSize[1] / 2 - t.y) / t.k / f + originY;
+    lastSize = [w, h];
+    layout();
+    const [px, py] = toPx([ux, uy]);
+    stopWheel();
+    hostSel.interrupt();
+    hostSel.call(zoomer.transform, zoomIdentity.translate(w / 2 - t.k * px, h / 2 - t.k * py).scale(t.k));
     commit();
   }).observe(host);
 
@@ -398,7 +421,11 @@ export function createMap(container, { onClick, onHover }) {
     let box;
     if (fs.length) {
       // 가장 큰 덩어리(본토) 기준으로 이동
-      const main = fs.reduce((a, b) => (path.area(a) > path.area(b) ? a : b));
+      // 프랑스(+기아나)처럼 멀리 떨어진 영토가 한 도형에 묶인 경우도 본토만
+      const parts = fs.flatMap((f) =>
+        f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map((c) => ({ type: 'Polygon', coordinates: c })) : [f.geometry],
+      );
+      const main = parts.reduce((a, b) => (path.area(a) > path.area(b) ? a : b));
       box = path.bounds(main);
     } else {
       const t = tiny.find((d) => d.cid === id);
@@ -409,12 +436,11 @@ export function createMap(container, { onClick, onHover }) {
       ];
     }
     const [[x0, y0], [x1, y1]] = box;
-    const scale = Math.max(1, Math.min(10, 0.75 / Math.max((x1 - x0) / WIDTH, (y1 - y0) / HEIGHT)));
-    const f = scaleF();
-    const t = zoomIdentity
-      .translate((WIDTH / 2) * f, (HEIGHT / 2) * f)
-      .scale(scale)
-      .translate((-(x0 + x1) / 2) * f, (-(y0 + y1) / 2) * f);
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    const scale = Math.max(1, Math.min(10, 0.75 / Math.max(((x1 - x0) * f) / w, ((y1 - y0) * f) / h)));
+    const [cx, cy] = toPx([(x0 + x1) / 2, (y0 + y1) / 2]);
+    const t = zoomIdentity.translate(w / 2, h / 2).scale(scale).translate(-cx, -cy);
     stopWheel();
     // d3 기본 보간(interpolateZoom)으로 멀리 갈수록 살짝 빠졌다가 들어가는 비행 효과
     hostSel.transition().duration(reduceMotion ? 0 : 1000).call(zoomer.transform, t);

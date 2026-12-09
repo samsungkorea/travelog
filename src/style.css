@@ -15,7 +15,8 @@
   --land: #ffffff;
   --land-line: #b9d0f0;
   --radius: 24px;
-  --grad-wash: radial-gradient(120% 90% at 0% 100%, #e9dcff 0%, transparent 55%),
+  --grad-wash:
+    radial-gradient(120% 90% at 0% 100%, #e9dcff 0%, transparent 55%),
     radial-gradient(90% 80% at 55% 110%, #fff1c9 0%, transparent 60%),
     radial-gradient(110% 90% at 100% 100%, #cfe5ff 0%, transparent 60%);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -42,9 +43,26 @@ html:has(dialog[open]) {
 body {
   margin: 0;
   color: var(--ink);
-  background: linear-gradient(180deg, #c9dfff 0, #e2eeff 260px, #f6faff 620px, #ffffff 1100px) no-repeat, #ffffff;
-  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
-    'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  background:
+    linear-gradient(
+        180deg,
+        #c9dfff 0,
+        #e2eeff 260px,
+        #f6faff 620px,
+        #ffffff 1100px
+      )
+      no-repeat,
+    #ffffff;
+  font-family:
+    "Pretendard Variable",
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    "Malgun Gothic",
+    sans-serif;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -161,8 +179,10 @@ html:not(.kbd) :focus-visible {
   transition: transform 0.4s var(--spring);
 }
 
-.brand:hover .brand-mark {
-  transform: rotate(-14deg) translateY(-2px);
+@media (hover: hover) {
+  .brand:hover .brand-mark {
+    transform: rotate(-14deg) translateY(-2px);
+  }
 }
 
 .top-actions {
@@ -183,11 +203,16 @@ html:not(.kbd) :focus-visible {
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
-  transition: background 0.2s, border-color 0.2s, transform 0.25s var(--spring);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.25s var(--spring);
 }
 
-.btn:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .btn:active {
@@ -199,8 +224,10 @@ html:not(.kbd) :focus-visible {
   color: #fff;
 }
 
-.btn.primary:hover {
-  background: #0f63dc;
+@media (hover: hover) {
+  .btn.primary:hover {
+    background: #0f63dc;
+  }
 }
 
 .btn.ghost {
@@ -209,8 +236,10 @@ html:not(.kbd) :focus-visible {
   color: var(--blue-deep);
 }
 
-.btn.ghost:hover {
-  border-color: var(--blue);
+@media (hover: hover) {
+  .btn.ghost:hover {
+    border-color: var(--blue);
+  }
 }
 
 .btn.icon {
@@ -251,14 +280,20 @@ html:not(.kbd) :focus-visible {
   opacity: 0;
   visibility: hidden;
   transform: scale(0.94) translateY(-6px);
-  transition: opacity 0.16s, transform 0.2s var(--ease), visibility 0s 0.2s;
+  transition:
+    opacity 0.16s,
+    transform 0.2s var(--ease),
+    visibility 0s 0.2s;
 }
 
 .menu-pop.open {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition: opacity 0.18s, transform 0.36s var(--spring), visibility 0s;
+  transition:
+    opacity 0.18s,
+    transform 0.36s var(--spring),
+    visibility 0s;
 }
 
 .menu-group {
@@ -283,16 +318,20 @@ html:not(.kbd) :focus-visible {
   transition: background 0.18s;
 }
 
-.menu-group button:hover {
-  background: var(--blue-soft);
+@media (hover: hover) {
+  .menu-group button:hover {
+    background: var(--blue-soft);
+  }
 }
 
 .menu-pop .danger {
   color: var(--pink);
 }
 
-.menu-pop .danger:hover {
-  background: #ffe8ef;
+@media (hover: hover) {
+  .menu-pop .danger:hover {
+    background: #ffe8ef;
+  }
 }
 
 .view-banner {
@@ -374,7 +413,9 @@ main {
   max-width: 100%;
   border-radius: 0;
   text-overflow: clip;
-  transition: border-color 0.2s, width 0.18s var(--ease);
+  transition:
+    border-color 0.2s,
+    width 0.18s var(--ease);
 }
 
 .name-input::placeholder {
@@ -402,7 +443,9 @@ main {
 .deco {
   position: absolute;
   display: block;
-  animation: float 6s ease-in-out infinite, drop-in 0.9s var(--spring) both;
+  animation:
+    float 6s ease-in-out infinite,
+    drop-in 0.9s var(--spring) both;
 }
 
 .deco svg {
@@ -410,8 +453,10 @@ main {
   transition: transform 0.45s var(--spring);
 }
 
-.deco svg.mascot:hover {
-  transform: scale(1.14) rotate(-8deg);
+@media (hover: hover) {
+  .deco svg.mascot:hover {
+    transform: scale(1.14) rotate(-8deg);
+  }
 }
 
 .d1 {
@@ -527,7 +572,9 @@ main {
   min-width: 0;
   min-height: 108px;
   animation: rise 0.6s var(--ease) both;
-  transition: transform 0.35s var(--spring), border-color 0.2s;
+  transition:
+    transform 0.35s var(--spring),
+    border-color 0.2s;
 }
 
 .stat:nth-child(1) {
@@ -550,9 +597,11 @@ main {
   cursor: pointer;
 }
 
-.stat:hover {
-  transform: translateY(-3px);
-  border-color: var(--blue-line);
+@media (hover: hover) {
+  .stat:hover {
+    transform: translateY(-3px);
+    border-color: var(--blue-line);
+  }
 }
 
 .stat:active {
@@ -643,12 +692,16 @@ main {
   background: #fff;
   font-size: 13px;
   font-weight: 600;
-  transition: border-color 0.2s, transform 0.3s var(--spring);
+  transition:
+    border-color 0.2s,
+    transform 0.3s var(--spring);
 }
 
-.sd-chip:hover {
-  border-color: var(--blue);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .sd-chip:hover {
+    border-color: var(--blue);
+    transform: translateY(-1px);
+  }
 }
 
 .sd-chip .flag {
@@ -682,11 +735,13 @@ main {
 }
 
 .stat.tint-lived {
-  background: radial-gradient(120% 100% at 100% 100%, #ece4ff 0%, transparent 60%), #fff;
+  background:
+    radial-gradient(120% 100% at 100% 100%, #ece4ff 0%, transparent 60%), #fff;
 }
 
 .stat.tint-want {
-  background: radial-gradient(120% 100% at 100% 100%, #fff0c4 0%, transparent 60%), #fff;
+  background:
+    radial-gradient(120% 100% at 100% 100%, #fff0c4 0%, transparent 60%), #fff;
 }
 
 .stat-mascot {
@@ -704,8 +759,10 @@ main {
   rotate: 8deg;
 }
 
-.stat:hover .stat-mascot {
-  transform: translateY(-8px) rotate(-6deg);
+@media (hover: hover) {
+  .stat:hover .stat-mascot {
+    transform: translateY(-8px) rotate(-6deg);
+  }
 }
 
 .stat-num {
@@ -813,15 +870,21 @@ main {
   font-weight: 600;
   font-size: 14px;
   color: var(--sub);
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--spring);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.3s var(--spring);
 }
 
 .brush button .mascot {
   transition: transform 0.4s var(--spring);
 }
 
-.brush button:hover .mascot {
-  transform: translateY(-3px) rotate(-8deg);
+@media (hover: hover) {
+  .brush button:hover .mascot {
+    transform: translateY(-3px) rotate(-8deg);
+  }
 }
 
 .brush button:active {
@@ -853,7 +916,132 @@ main {
 
 .zoom-ctrl {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 확대·축소를 한 덩어리 알약으로 */
+.zoom-pill {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--blue-line);
+  overflow: hidden;
+}
+
+.zoom-pill i {
+  width: 1px;
+  height: 18px;
+  background: var(--blue-line);
+}
+
+.zoom-pill button,
+.full-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  width: 46px;
+  height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--blue-deep);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+@media (hover: hover) {
+  .zoom-pill button:hover {
+    background: var(--blue-soft);
+  }
+}
+
+.zoom-pill button svg,
+.full-btn svg {
+  transition: transform 0.3s var(--spring);
+}
+
+.zoom-pill button:active svg,
+.full-btn:active svg {
+  transform: scale(0.8);
+}
+
+.full-btn {
+  width: 42px;
+  border: 1px solid var(--blue-line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+@media (hover: hover) {
+  .full-btn:hover {
+    border-color: var(--blue);
+  }
+}
+
+.full-btn .i-collapse,
+.full .full-btn .i-expand {
+  display: none;
+}
+
+.full .full-btn .i-collapse {
+  display: inline;
+}
+
+.full .full-btn {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+/* 지도 전체화면 */
+html.map-full {
+  overflow: hidden;
+}
+
+.map-card.full {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  background: var(--grad-wash), #fff;
+  animation: full-in 0.35s var(--ease);
+}
+
+.map-card.full.leaving {
+  animation: full-out 0.22s var(--ease) forwards;
+}
+
+.map-card.full .map-wrap {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+@keyframes full-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes full-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
 }
 
 .map-loading {
@@ -928,8 +1116,10 @@ main {
   transition: fill 0.25s;
 }
 
-.country:hover {
-  fill: #dbe9ff;
+@media (hover: hover) {
+  .country:hover {
+    fill: #dbe9ff;
+  }
 }
 
 .dot {
@@ -940,8 +1130,10 @@ main {
   transition: fill 0.25s;
 }
 
-.dot:hover {
-  fill: #dbe9ff;
+@media (hover: hover) {
+  .dot:hover {
+    fill: #dbe9ff;
+  }
 }
 
 .country.s-visited,
@@ -973,8 +1165,10 @@ main {
   }
 }
 
-.country[class*='s-']:hover {
-  fill-opacity: 0.82;
+@media (hover: hover) {
+  .country[class*="s-"]:hover {
+    fill-opacity: 0.82;
+  }
 }
 
 .country.focus,
@@ -1019,7 +1213,9 @@ main {
   white-space: nowrap;
   opacity: 0;
   scale: 0.92;
-  transition: opacity 0.16s, scale 0.25s var(--spring);
+  transition:
+    opacity 0.16s,
+    scale 0.25s var(--spring);
 }
 
 .tooltip.show {
@@ -1086,7 +1282,8 @@ main {
 .continents {
   position: sticky;
   top: 80px;
-  background: radial-gradient(130% 60% at 0% 100%, #efe7ff 0%, transparent 60%),
+  background:
+    radial-gradient(130% 60% at 0% 100%, #efe7ff 0%, transparent 60%),
     radial-gradient(110% 55% at 100% 100%, #d9eaff 0%, transparent 60%), #fff;
 }
 
@@ -1155,7 +1352,9 @@ main {
   background: var(--paper);
   border-radius: 999px;
   padding: 0 18px;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
 }
 
 #search:focus {
@@ -1188,7 +1387,11 @@ main {
   font-size: 13px;
   font-weight: 600;
   color: var(--sub);
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--spring);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.3s var(--spring);
 }
 
 .chip:active {
@@ -1243,8 +1446,10 @@ main {
   transition: background 0.2s;
 }
 
-.country-list li:hover {
-  background: var(--paper);
+@media (hover: hover) {
+  .country-list li:hover {
+    background: var(--paper);
+  }
 }
 
 .country-list li.pop .flag {
@@ -1259,8 +1464,10 @@ main {
   color: var(--mute);
 }
 
-.country-list .empty:hover {
-  background: none;
+@media (hover: hover) {
+  .country-list .empty:hover {
+    background: none;
+  }
 }
 
 .c-name {
@@ -1319,13 +1526,19 @@ main {
   font-size: 12px;
   font-weight: 600;
   color: var(--mute);
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--spring);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.3s var(--spring);
 }
 
-.pill:not(:disabled):hover {
-  border-color: var(--c);
-  color: var(--c);
-  background: var(--s);
+@media (hover: hover) {
+  .pill:not(:disabled):hover {
+    border-color: var(--c);
+    color: var(--c);
+    background: var(--s);
+  }
 }
 
 .pill:not(:disabled):active {
@@ -1401,7 +1614,10 @@ main {
 .collapse {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows 0.36s var(--ease), opacity 0.26s, margin 0.36s var(--ease);
+  transition:
+    grid-template-rows 0.36s var(--ease),
+    opacity 0.26s,
+    margin 0.36s var(--ease);
 }
 
 .collapse > div {
@@ -1440,6 +1656,9 @@ main {
   top: 16px;
   width: 36px;
   height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   border: 1px solid var(--blue-line);
   background: #fff;
@@ -1447,8 +1666,10 @@ main {
   transition: transform 0.3s var(--spring);
 }
 
-.close:hover {
-  transform: rotate(90deg);
+@media (hover: hover) {
+  .close:hover {
+    transform: rotate(90deg);
+  }
 }
 
 .detail-head {
@@ -1498,19 +1719,26 @@ main {
   font-weight: 600;
   font-size: 13px;
   color: var(--sub);
-  transition: background 0.2s, border-color 0.2s, transform 0.3s var(--spring);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.3s var(--spring);
 }
 
 .big-pill .mascot {
   transition: transform 0.4s var(--spring);
 }
 
-.big-pill:not(:disabled):hover {
-  border-color: var(--c);
+@media (hover: hover) {
+  .big-pill:not(:disabled):hover {
+    border-color: var(--c);
+  }
 }
 
-.big-pill:not(:disabled):hover .mascot {
-  transform: translateY(-4px) rotate(-8deg);
+@media (hover: hover) {
+  .big-pill:not(:disabled):hover .mascot {
+    transform: translateY(-4px) rotate(-8deg);
+  }
 }
 
 .big-pill:not(:disabled):active {
@@ -1615,19 +1843,23 @@ main {
   font-size: 14px;
   color: var(--blue-deep);
   max-width: 200px;
-  transition: border-color 0.2s, transform 0.25s var(--spring);
+  transition:
+    border-color 0.2s,
+    transform 0.25s var(--spring);
 }
 
-.account-btn:hover {
-  border-color: var(--blue);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .account-btn:hover {
+    border-color: var(--blue);
+    transform: translateY(-1px);
+  }
 }
 
 .account-btn:active {
   transform: scale(0.95);
 }
 
-.account-btn[aria-expanded='true'] {
+.account-btn[aria-expanded="true"] {
   border-color: var(--blue);
 }
 
@@ -1739,8 +1971,10 @@ main {
   transition: border-color 0.2s;
 }
 
-.edit-btn:hover {
-  border-color: var(--blue);
+@media (hover: hover) {
+  .edit-btn:hover {
+    border-color: var(--blue);
+  }
 }
 
 /* 프로필 창 */
@@ -1761,7 +1995,9 @@ main {
   height: 60px;
   padding: 0;
   border: 2px solid transparent;
-  transition: border-color 0.2s, transform 0.35s var(--spring);
+  transition:
+    border-color 0.2s,
+    transform 0.35s var(--spring);
 }
 
 .avatar-pick .av .mascot {
@@ -1769,8 +2005,10 @@ main {
   height: 42px;
 }
 
-.avatar-pick .av:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .avatar-pick .av:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .avatar-pick .av.on {
@@ -1816,8 +2054,10 @@ main {
   transition: opacity 0.2s;
 }
 
-.av-photo:hover .photo-change {
-  opacity: 1;
+@media (hover: hover) {
+  .av-photo:hover .photo-change {
+    opacity: 1;
+  }
 }
 
 .nick-field {
@@ -1868,13 +2108,17 @@ main {
   font-weight: 600;
   white-space: nowrap;
   max-width: calc(100vw - 24px);
-  transition: opacity 0.25s, transform 0.25s var(--ease);
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
 }
 
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
-  transition: opacity 0.2s, transform 0.5s var(--spring);
+  transition:
+    opacity 0.2s,
+    transform 0.5s var(--spring);
 }
 
 .toast.show .mascot {
@@ -1993,9 +2237,18 @@ main {
     gap: 5px;
   }
 
-  .zoom-ctrl .btn.icon {
-    width: 36px;
-    height: 36px;
+  .zoom-pill,
+  .zoom-pill button,
+  .full-btn {
+    height: 38px;
+  }
+
+  .zoom-pill button {
+    width: 40px;
+  }
+
+  .full-btn {
+    width: 38px;
   }
 
   .panel {

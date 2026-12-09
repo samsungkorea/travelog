@@ -135,7 +135,51 @@ document.querySelector('.zoom-ctrl').addEventListener('click', (e) => {
   if (!map) return;
   if (z === 'in') map.zoomBy(1.6);
   if (z === 'out') map.zoomBy(1 / 1.6);
-  if (z === 'reset') map.reset();
+  if (z === 'full') toggleFull();
+});
+
+/* ---------- 지도 전체화면 ---------- */
+const mapCard = $('#mapCard');
+const isFull = () => mapCard.classList.contains('full');
+function setFull(on) {
+  if (on === isFull()) return;
+  const btn = $('[data-zoom=full]');
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on ? '전체화면 닫기' : '지도 전체화면');
+  if (on) {
+    mapCard.classList.remove('leaving');
+    mapCard.classList.add('full');
+    document.documentElement.classList.add('map-full');
+    // 지원하면 브라우저 화면 자체도 전체화면 (아이폰 사파리는 미지원 → 화면 안에서만 꽉 채움)
+    const el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+    // 세로로 긴 화면에선 지도가 작게 보이니 높이에 맞춰 살짝 당겨 줌
+    setTimeout(() => {
+      const r = $('#map').getBoundingClientRect();
+      const fit = Math.min(2.4, (r.height * 0.82) / ((r.width * 500) / 960));
+      if (map && fit > 1.15) map.zoomBy(fit);
+    }, 120);
+  } else {
+    const done = () => {
+      mapCard.classList.remove('full', 'leaving');
+      document.documentElement.classList.remove('map-full');
+      map?.reset();
+    };
+    if (reduceMotion) done();
+    else {
+      mapCard.classList.add('leaving');
+      setTimeout(done, 220);
+    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+  }
+}
+const toggleFull = () => setFull(!isFull());
+// 브라우저의 전체화면이 (Esc 등으로) 꺼지면 지도도 원래대로
+const onFsChange = () => !(document.fullscreenElement || document.webkitFullscreenElement) && setFull(false);
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && isFull() && !document.querySelector('dialog[open]')) setFull(false);
 });
 
 /* ---------- 통계 ---------- */
