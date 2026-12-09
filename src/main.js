@@ -154,9 +154,10 @@ function setFull(on) {
     setCover(true);
     mapCard.classList.add('full');
     document.documentElement.classList.add('map-full');
-    // 지원하면 브라우저 화면 자체도 전체화면 (아이폰 사파리는 미지원 → 화면 안에서만 꽉 채움)
+    // 브라우저 전체화면은 마우스 기기에서만. 터치 기기(특히 아이패드 사파리)는 아래로 쓸면
+    // 전체화면이 풀려 지도 이동과 충돌하므로 화면 안에서만 꽉 채움
     const el = document.documentElement;
-    (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
     // 세로로 긴 화면에선 지도가 작게 보이니 높이에 맞춰 살짝 당겨 줌
     setTimeout(() => {
       const r = $('#map').getBoundingClientRect();
