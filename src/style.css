@@ -1002,6 +1002,20 @@ main {
 /* 지도 전체화면 */
 html.map-full {
   overflow: hidden;
+  background: #fff;
+}
+
+/* 전체화면일 땐 지도 말고는 숨김 (사파리 전체화면에서 생기는 틈으로 뒤 화면이 비치지 않게) */
+html.map-full body {
+  visibility: hidden;
+  background: #fff;
+}
+
+html.map-full .map-card.full,
+html.map-full dialog,
+html.map-full .toast,
+html.map-full .tooltip {
+  visibility: visible;
 }
 
 .map-card.full {
@@ -1017,6 +1031,7 @@ html.map-full {
     max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
   background: var(--grad-wash), #fff;
+  box-shadow: 0 0 0 100vmax #fff;
   animation: full-in 0.35s var(--ease);
 }
 

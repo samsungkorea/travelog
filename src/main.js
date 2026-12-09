@@ -160,9 +160,10 @@ function setFull(on) {
       if (map && fit > 1.15) map.zoomBy(fit);
     }, 120);
   } else {
+    // 뒤 화면은 바로 드러내고 지도 카드만 서서히 사라지게
+    document.documentElement.classList.remove('map-full');
     const done = () => {
       mapCard.classList.remove('full', 'leaving');
-      document.documentElement.classList.remove('map-full');
       map?.reset();
     };
     if (reduceMotion) done();
