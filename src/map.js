@@ -62,7 +62,7 @@ export function makeProjection(width = WIDTH, height = HEIGHT) {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onClick:(id:string)=>void, onHover:(id:string|null, ev:MouseEvent)=>void }} handlers
+ * @param {{ onClick:(id:string)=>void, onHover:(id:string|null, ev:MouseEvent)=>void, onLongPress?:(id:string, xy:number[])=>void }} handlers
  */
 /**
  * 화면에서 구분되지 않을 만큼 가까운 점은 건너뛰는 스트림.
@@ -111,7 +111,7 @@ const lodFor = (k) => LOD.reduce((a, l) => (k >= l.minK ? l : a), LOD[0]);
 
 const OVER = 1; // 화면 바깥으로 한 화면씩 더 그려 두기 (옆으로 옮길 때 빈 곳이 안 보이게)
 
-export function createMap(container, { onClick, onHover }) {
+export function createMap(container, { onClick, onHover, onLongPress }) {
   const projection = makeProjection();
   const path = geoPath(projection);
   const features = getFeatures();
@@ -184,10 +184,41 @@ export function createMap(container, { onClick, onHover }) {
     .attr('r', 2.6);
 
   const all = g.selectAll('.country, .dot');
+  // 터치 기기: 나라를 꾹 누르면(0.45초) 이름 팝업. 그 뒤 손을 떼도 칠해지지 않게 클릭 무시
+  let pressTimer = 0;
+  let pressStart = null;
+  let suppressClickUntil = 0;
+  const cancelPress = () => {
+    clearTimeout(pressTimer);
+    pressTimer = 0;
+    pressStart = null;
+  };
   all
-    .on('click', (ev, d) => onClick(d.cid, pointer(ev, g.node())))
-    .on('mousemove', (ev, d) => onHover(d.cid, ev))
-    .on('mouseleave', () => onHover(null));
+    .on('click', (ev, d) => {
+      if (performance.now() < suppressClickUntil) return;
+      onClick(d.cid, pointer(ev, g.node()));
+    })
+    // 마우스 올리면 이름 팝업 (터치 탭이 흉내 내는 마우스 이벤트는 무시)
+    // 드래그(버튼 누른 채 이동) 중엔 숨겨서 지도 이동을 가볍게
+    .on('pointermove', (ev, d) => ev.pointerType === 'mouse' && onHover(ev.buttons ? null : d.cid, ev))
+    .on('pointerleave', (ev) => ev.pointerType === 'mouse' && onHover(null))
+    .on('pointerdown.press', (ev, d) => {
+      if (ev.pointerType === 'mouse') return;
+      cancelPress();
+      pressStart = [ev.clientX, ev.clientY];
+      pressTimer = setTimeout(() => {
+        pressTimer = 0;
+        suppressClickUntil = performance.now() + 700;
+        onLongPress?.(d.cid, pressStart);
+      }, 450);
+    });
+  // 움직이거나(이동·핀치) 손을 떼면 꾹 누르기 취소
+  container.addEventListener('pointermove', (ev) => {
+    if (pressStart && Math.hypot(ev.clientX - pressStart[0], ev.clientY - pressStart[1]) > 8) cancelPress();
+  });
+  for (const t of ['pointerup', 'pointercancel']) container.addEventListener(t, () => pressTimer && cancelPress());
+  // 안드로이드 길게 누르기 메뉴 막기
+  container.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   const MIN_K = 1;
   const MAX_K = 16;
@@ -210,30 +241,33 @@ export function createMap(container, { onClick, onHover }) {
   let idle = 0;
 
   /*
-   * 지도 칸의 비율이 바뀌어도(전체화면 등) 꽉 차게:
-   * 가로는 지도 폭에 맞추고(f = px/단위), 세로는 남는 만큼 viewBox를 늘려 지도를 가운데에 둠.
-   * originY = 지도 칸 맨 위가 가리키는 viewBox 세로 좌표
+   * 지도 칸의 비율이 어떻든 지도 전체가 잘리지 않고 들어오게(contain):
+   * 가로·세로 중 빠듯한 쪽에 맞추고(f = px/단위), 남는 쪽은 바다 여백으로 두고 지도를 가운데에.
+   * originX/Y = 지도 칸 왼쪽 위가 가리키는 viewBox 좌표
    */
   let f = 1;
+  let originX = 0;
   let originY = 0;
   function layout() {
     const w = host.clientWidth || WIDTH;
     const h = host.clientHeight || HEIGHT;
-    f = w / WIDTH;
+    f = Math.min(w / WIDTH, h / HEIGHT) * 0.97; // 가장자리에 살짝 숨 쉴 여백
+    const wu = w / f;
     const hu = h / f;
+    originX = -(wu - WIDTH) / 2;
     originY = -(hu - HEIGHT) / 2;
-    svg.attr('viewBox', `${-WIDTH * OVER} ${originY - hu * OVER} ${WIDTH * (1 + 2 * OVER)} ${hu * (1 + 2 * OVER)}`);
+    svg.attr('viewBox', `${originX - wu * OVER} ${originY - hu * OVER} ${wu * (1 + 2 * OVER)} ${hu * (1 + 2 * OVER)}`);
   }
   layout();
   /** viewBox 좌표 → 확대 전 px 좌표 */
-  const toPx = ([x, y]) => [x * f, (y - originY) * f];
+  const toPx = ([x, y]) => [(x - originX) * f, (y - originY) * f];
 
   function commit() {
     clearTimeout(idle);
     idle = 0;
     committed = current;
     const k = committed.k;
-    g.attr('transform', `translate(${committed.x / f},${committed.y / f + originY * (1 - k)}) scale(${k})`);
+    g.attr('transform', `translate(${committed.x / f + originX * (1 - k)},${committed.y / f + originY * (1 - k)}) scale(${k})`);
     g.style('--k', committed.k);
     applyLod(committed.k);
     dots.attr('r', 2.6 / Math.sqrt(committed.k));
@@ -298,7 +332,7 @@ export function createMap(container, { onClick, onHover }) {
     if (!w || !h || (w === lastSize[0] && h === lastSize[1])) return;
     const t = zoomTransform(host);
     // 이전 크기 기준으로 가운데의 viewBox 좌표
-    const ux = (lastSize[0] / 2 - t.x) / t.k / f;
+    const ux = (lastSize[0] / 2 - t.x) / t.k / f + originX;
     const uy = (lastSize[1] / 2 - t.y) / t.k / f + originY;
     lastSize = [w, h];
     layout();

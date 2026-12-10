@@ -409,7 +409,7 @@ main {
   font-weight: 700;
   letter-spacing: -0.04em;
   padding: 0 2px;
-  margin: 0 -0.12em 0 0;
+  margin: 0 -0.05em 0 0;
   color: var(--ink);
   border-bottom: 3px dotted rgba(21, 112, 239, 0.4);
   min-width: 0.5em;
@@ -752,6 +752,21 @@ main {
   right: 14px;
   bottom: -8px;
   transition: transform 0.45s var(--spring);
+}
+
+/* 마스코트 자리만큼 글자 영역을 비워서 겹치지 않게 */
+.stat.main {
+  padding-right: 88px;
+}
+
+#nTerr {
+  display: block;
+  color: var(--mute);
+  font-size: 0.92em;
+}
+
+#nTerr:empty {
+  display: none;
 }
 
 .stat.main .stat-mascot {
@@ -1267,10 +1282,11 @@ html.map-full .tooltip {
   background: #eef3fa;
 }
 
-@media (hover: none) {
-  .tooltip {
-    display: none;
-  }
+/* 꾹 누를 때 iOS 텍스트 선택·미리보기 메뉴 막기 */
+.map-wrap {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ---------- 하단 패널 ---------- */
@@ -2357,7 +2373,11 @@ html.map-full .tooltip {
     scrollbar-gutter: auto;
   }
 
+  /* 높이를 고정해야 아래 계산(100dvh - 66px)이 어느 OS·글꼴에서도 딱 맞아 스크롤바가 안 생김 */
   .topbar {
+    height: 66px;
+    padding-top: 0;
+    padding-bottom: 0;
     padding-left: max(32px, calc((100% - 1560px) / 2));
     padding-right: max(32px, calc((100% - 1560px) / 2));
   }
@@ -2377,6 +2397,8 @@ html.map-full .tooltip {
 
   .view-banner {
     width: min(1496px, calc(100% - 64px));
+    height: 58px;
+    flex-wrap: nowrap;
     margin-top: 12px;
   }
 
@@ -2417,16 +2439,12 @@ html.map-full .tooltip {
   }
 
   .stats {
-    grid-template-columns: 1.7fr 1fr 1fr 1fr;
+    grid-template-columns: 2.1fr 1fr 1fr 1fr;
   }
 
   .stat {
     min-height: 96px;
     padding: 16px 20px;
-  }
-
-  .stat.main .stat-label {
-    white-space: nowrap;
   }
 
   .map-card {
@@ -2571,6 +2589,10 @@ html.map-full .tooltip {
 @media (min-width: 1100px) and (max-width: 1300px) {
   .stat.main .stat-mascot {
     display: none;
+  }
+
+  .stat.main {
+    padding-right: 20px;
   }
 
   .stat.main .stat-label {

@@ -111,7 +111,21 @@ const mapHandlers = {
     }
     showTooltip(id, ev);
   },
+  // 터치: 꾹 누르면 손가락 위쪽에 이름 팝업 (손가락에 가리지 않게)
+  onLongPress(id, [x, y]) {
+    tooltip.classList.remove('show');
+    lastPos = [x, y];
+    showTooltip(id, { clientX: x, clientY: y, touch: true });
+    navigator.vibrate?.(8);
+    clearTimeout(touchTipTimer);
+    touchTipTimer = setTimeout(() => tooltip.classList.remove('show'), 2200);
+  },
 };
+let touchTipTimer = 0;
+// 다른 곳을 누르면 터치 팝업 닫기
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' && tooltip.classList.contains('show')) tooltip.classList.remove('show');
+}, true);
 
 let lastPos = [0, 0];
 function showTooltip(id, ev) {
@@ -124,6 +138,10 @@ function showTooltip(id, ev) {
   const r = tooltip.getBoundingClientRect();
   let x = lastPos[0] + 14;
   let y = lastPos[1] + 14;
+  if (ev?.touch) {
+    x = Math.min(Math.max(8, lastPos[0] - r.width / 2), innerWidth - r.width - 8);
+    y = Math.max(8, lastPos[1] - r.height - 36);
+  }
   if (x + r.width > innerWidth - 8) x = lastPos[0] - r.width - 14;
   if (y + r.height > innerHeight - 8) y = lastPos[1] - r.height - 14;
   tooltip.style.transform = `translate(${x}px, ${y}px)`;
@@ -223,7 +241,7 @@ function renderStats() {
   tween($('#nContinents'), st.continents);
   tween($('#nLived'), st.lived);
   tween($('#nWant'), st.want);
-  $('#nTerr').textContent = st.territories ? ` · 속령·지역 +${st.territories}` : '';
+  $('#nTerr').textContent = st.territories ? `속령·지역 +${st.territories}` : '';
   $('#ringFg').setAttribute('stroke-dasharray', `${(RING_LEN * Math.min(st.percent, 100)) / 100} ${RING_LEN}`);
 
   const rows = Object.entries(st.byContinent).filter(([, v]) => v.total > 0);
