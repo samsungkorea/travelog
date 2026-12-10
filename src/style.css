@@ -759,16 +759,6 @@ main {
   padding-right: 88px;
 }
 
-#nTerr {
-  display: block;
-  color: var(--mute);
-  font-size: 0.92em;
-}
-
-#nTerr:empty {
-  display: none;
-}
-
 .stat.main .stat-mascot {
   right: 22px;
   bottom: auto;
@@ -2105,17 +2095,39 @@ html.map-full .tooltip {
   font-weight: 600;
   white-space: nowrap;
   max-width: calc(100vw - 24px);
+  translate: var(--dx, 0px) 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   transition:
     opacity 0.25s,
-    transform 0.25s var(--ease);
+    transform 0.25s var(--ease),
+    translate 0.35s var(--spring);
 }
 
 .toast.show {
   opacity: 1;
+  pointer-events: auto;
   transform: translate(-50%, 0) scale(1);
   transition:
     opacity 0.2s,
-    transform 0.5s var(--spring);
+    transform 0.5s var(--spring),
+    translate 0.35s var(--spring);
+}
+
+/* 끄는 동안엔 손가락을 바로 따라오게 */
+.toast.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+/* 밀어서 치울 땐 아래로 가라앉지 않고 민 방향으로만 빠지게 */
+.toast.swiped {
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity 0.3s,
+    translate 0.3s var(--ease);
 }
 
 .toast.show .mascot {

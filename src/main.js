@@ -43,11 +43,63 @@ let toastTimer;
 function toast(msg, kind) {
   const el = $('#toast');
   el.innerHTML = `${kind ? mascot(kind, 22) : ''}<span>${esc(msg)}</span>`;
-  el.classList.remove('show');
+  el.classList.remove('show', 'swiped');
+  el.style.removeProperty('--dx');
+  el.style.removeProperty('opacity');
   void el.offsetWidth;
   el.classList.add('show');
+  hideToastLater();
+}
+function hideToastLater() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+}
+
+/* 알림은 옆으로 밀어서 치우기 (손가락·마우스 모두) */
+{
+  const el = $('#toast');
+  let start = null;
+  let dx = 0;
+  let trail = []; // 최근 움직임 [시각, x] → 손을 뗄 때 속도 계산
+  el.addEventListener('pointerdown', (e) => {
+    if (!el.classList.contains('show')) return;
+    start = e.clientX;
+    dx = 0;
+    trail = [[performance.now(), e.clientX]];
+    clearTimeout(toastTimer); // 잡고 있는 동안엔 사라지지 않게
+    el.classList.add('dragging');
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (start === null) return;
+    dx = e.clientX - start;
+    trail.push([performance.now(), e.clientX]);
+    if (trail.length > 8) trail.shift();
+    el.style.setProperty('--dx', `${dx}px`);
+    el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 260));
+  });
+  const start0X = () => trail[trail.length - 1][1];
+  const end = () => {
+    if (start === null) return;
+    start = null;
+    el.classList.remove('dragging');
+    el.style.removeProperty('opacity');
+    // 최근 0.1초 동안의 속도(px/ms): 짧게 휙 튕겨도 치워지게
+    const now = performance.now();
+    const from = trail.find(([t]) => now - t <= 100) || trail[trail.length - 1];
+    const vx = (start0X() - from[1]) / Math.max(16, now - from[0]);
+    if (Math.abs(dx) > 70 || (Math.abs(vx) > 0.3 && Math.abs(dx) > 24)) {
+      // 민 방향으로 날려 보내기
+      el.style.setProperty('--dx', `${Math.sign(dx || vx) * (innerWidth / 2 + 200)}px`);
+      el.classList.add('swiped');
+      el.classList.remove('show');
+    } else {
+      el.style.setProperty('--dx', '0px');
+      hideToastLater();
+    }
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
 }
 
 /* ---------- 브러시(칠할 상태) ---------- */
@@ -241,7 +293,6 @@ function renderStats() {
   tween($('#nContinents'), st.continents);
   tween($('#nLived'), st.lived);
   tween($('#nWant'), st.want);
-  $('#nTerr').textContent = st.territories ? `속령·지역 +${st.territories}` : '';
   $('#ringFg').setAttribute('stroke-dasharray', `${(RING_LEN * Math.min(st.percent, 100)) / 100} ${RING_LEN}`);
 
   const rows = Object.entries(st.byContinent).filter(([, v]) => v.total > 0);
