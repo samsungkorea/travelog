@@ -2350,3 +2350,230 @@ html.map-full .tooltip {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- PC·아이패드 가로: 지도 중심 작업 화면 ---------- */
+@media (min-width: 1100px) {
+  html {
+    scrollbar-gutter: auto;
+  }
+
+  .topbar {
+    padding-left: max(32px, calc((100% - 1560px) / 2));
+    padding-right: max(32px, calc((100% - 1560px) / 2));
+  }
+
+  main {
+    max-width: 1560px;
+    padding: 16px 32px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px);
+    grid-template-rows: auto minmax(440px, 1fr);
+    grid-template-areas:
+      "hero side"
+      "map side";
+    gap: 18px 20px;
+    min-height: calc(100dvh - 66px);
+  }
+
+  .view-banner {
+    width: min(1496px, calc(100% - 64px));
+    margin-top: 12px;
+  }
+
+  /* 공유 지도 배너가 있으면 그만큼 줄여서 한 화면에 */
+  body:has(.view-banner:not([hidden])) main {
+    min-height: calc(100dvh - 66px - 70px);
+  }
+
+  body:has(.view-banner:not([hidden])) .lower {
+    height: calc(100dvh - 66px - 70px - 40px);
+  }
+
+  .hero {
+    grid-area: hero;
+    padding: 4px 0 0;
+  }
+
+  .hello {
+    font-size: 15px;
+  }
+
+  /* 제목은 한 줄로: "민지의 여행 지도" */
+  .title {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 0.28em;
+    margin-bottom: 18px;
+    font-size: clamp(36px, 3.2vw, 48px);
+  }
+
+  .hero-deco {
+    width: 340px;
+    height: 150px;
+    top: -8px;
+    scale: 0.6;
+    transform-origin: top right;
+  }
+
+  .stats {
+    grid-template-columns: 1.7fr 1fr 1fr 1fr;
+  }
+
+  .stat {
+    min-height: 96px;
+    padding: 16px 20px;
+  }
+
+  .stat.main .stat-label {
+    white-space: nowrap;
+  }
+
+  .map-card {
+    grid-area: map;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .map-card:not(.full) .map-wrap {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  /* 오른쪽: 대륙 진행률 + 나라 목록 (패널 안에서만 스크롤) */
+  .lower {
+    grid-area: side;
+    position: sticky;
+    top: 82px;
+    align-self: start;
+    height: calc(100dvh - 66px - 40px);
+    min-height: 600px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .panel {
+    padding: 18px 18px;
+  }
+
+  .panel h2 {
+    font-size: 17px;
+  }
+
+  .continents {
+    position: static;
+    flex: none;
+  }
+
+  .continents ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    margin-top: 14px;
+  }
+
+  .c-row {
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+
+  .bar {
+    height: 6px;
+  }
+
+  /* 제목+대륙 선택 / 검색 / 상태 칩 한 줄 / 목록 */
+  .panel.countries {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "title cont"
+      "search search"
+      "chips chips"
+      "list list";
+    align-items: center;
+  }
+
+  .list-head,
+  .filters {
+    display: contents;
+  }
+
+  .list-head h2 {
+    grid-area: title;
+  }
+
+  #continentFilter {
+    grid-area: cont;
+    height: 32px;
+  }
+
+  #search {
+    grid-area: search;
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+    margin-top: 12px;
+  }
+
+  .chips {
+    grid-area: chips;
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin: 10px -18px 6px;
+    padding: 0 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    flex: none;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  .country-list {
+    grid-area: list;
+    align-self: stretch;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* 아이패드 가로·작은 노트북: 카드가 좁으니 작은 카드 마스코트는 오른쪽 위 구석으로 */
+@media (min-width: 1100px) and (max-width: 1440px) {
+  .stat:not(.main) .stat-mascot {
+    scale: 0.55;
+    transform-origin: top right;
+    right: 10px;
+    top: 10px;
+    bottom: auto;
+  }
+
+  .stat.main .stat-mascot {
+    scale: 0.8;
+    transform-origin: right center;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1300px) {
+  .stat.main .stat-mascot {
+    display: none;
+  }
+
+  .stat.main .stat-label {
+    white-space: normal;
+  }
+}
